@@ -50,6 +50,7 @@ A recurring theme: **Claude Code kept trying to over-engineer a one-night family
 - **Spring Boot on Lambda without SnapStart has slow cold starts** (several seconds for the first request after idle). That's accepted: during the party, 40 phones polling every 5 s keep it warm. The admin should open the page a minute before starting.
 - **GitHub Pages has no SPA rewrites,** so deep links like `/admin/<token>` would 404. Use hash routes (`#/admin/<token>`). Bonus: the part after `#` is never sent to any server, so the admin token stays out of server logs.
 - **A Lambda Function URL is public (auth type NONE)** and handles CORS itself. The allowed origin must be the GitHub Pages origin, and the allowed headers must include `X-Admin-Token` and `Authorization`.
+- **SAM vs. CDK:** both compile to CloudFormation. For three resources (Lambda, Function URL, table), SAM's ~30 lines of YAML beat CDK's code plus a one-time `cdk bootstrap` step. CDK in Java was tempting ("even the infrastructure is Java"), but SAM stayed.
 - **S3 is a great static host but a bad database.** It has no transactions, and "subtract the bid" needs atomicity.
 
 ## Screenshots / demo
