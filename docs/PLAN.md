@@ -1,99 +1,147 @@
 # Xmas Auction — Plan
 
-A mobile-first web app the auctioneer uses on a phone during the family "Xmas Auction".
-Everyone starts with the same pretend money. Each gift is auctioned off. The auctioneer
-records who won and for how much, and the app deducts the amount from that player's balance.
-Once a player's balance hits 0, their name is crossed off.
+A mobile-first web app for the family "Xmas Auction". Everyone starts with the same pretend money.
+The **admin** (auctioneer) runs the auction from a secret admin page. They record who won each gift
+and for how much, and the app deducts the amount. Each **player** logs in on their own phone with
+their name and a 4-digit PIN, and sees **only their own balance**, plus a shared board where anyone
+who is out of money is crossed off.
 
-> This plan is a living document. When the implementation drifts from it, the change is
-> logged in [`docs/blog-notes.md`](blog-notes.md) ("Plan vs. reality"), not silently edited away.
+> This plan is a living document. When the implementation (or the requirements) drift from it,
+> the change is logged in [`docs/blog-notes.md`](blog-notes.md) ("Plan vs. reality"), not silently edited away.
 
-## Decisions (from kickoff Q&A, 2026-12-07)
+## Decisions
 
 | Topic | Decision | Why |
 |---|---|---|
 | Java | **17** (Spring Boot 3.3) | The brief said both 21 and 17. The constraint wins, and 17 is installed. |
-| Frontend | React 18 + Vite, mobile-first CSS | From the brief |
+| Frontend | React 18 + Vite, mobile-first CSS, React Router | From the brief. Routes needed for admin vs. player views. |
 | Scaffold | User's `springboot-react-template` | Same stack, with test runners already wired |
-| Persistence | **DynamoDB** in production, **in-memory** repositories for local runs and tests | ~$0/mo on the always-free tier, and data survives redeploys |
-| Hosting | **AWS Lambda (Java 17 + SnapStart) behind API Gateway; React build on S3 + CloudFront** | ~$0/mo at party scale. The user chose this over Lightsail (~$10/mo). |
+| Persistence | **DynamoDB** in prod, **in-memory** repositories locally and in tests | ~$0/mo, and data survives redeploys |
+| Hosting | **Lambda (Java 17 + SnapStart) + API Gateway; React on S3 + CloudFront** | ~$0/mo at party scale |
 | Repo | `jessicamvega6/xmas-auction`, public | Linked from the blog |
-| Spec gate | CI check + branch protection on `main` | "No PR merges without a spec" |
-| Rules in scope | Reject bids over balance, undo last sale, edit/remove players | Chosen by the user |
-| Out of scope | Recording gift names / per-player history | Not chosen by the user |
+| Spec gate | CI `spec-check` + branch protection (PR required, checks required, admins included) | "No PR merges without a spec" |
+| Roles (v2, 2026-12-08) | **Admin** and **Player** | Only the admin resets balances and records winners. Players see only their own balance. |
+| Admin auth | **Secret admin URL** `/admin/<token>` | Chosen by the user. No login screen. |
+| Player auth | **Name + 4-digit PIN** set by the admin | Chosen by the user. Easy to say out loud at a party. |
+| Visibility | Admin sees all names and balances. Players see their own balance and a board of names, with "out" players crossed off (**no amounts**). | Chosen by the user |
+| Reset | Admin can reset the starting balance **at any time**. Everyone goes back to the new amount and sales are cleared, after confirmation. | Chosen by the user |
+| Security framework | Small custom servlet filter, **not** Spring Security | Two simple token checks. Keeps Lambda cold starts and the code small. Revisit if it grows. |
+
+## Roles and what they can do
+
+| Action | Admin | Player | Anonymous |
+|---|---|---|---|
+| Set / reset starting balance | ✅ | ❌ | ❌ |
+| Add / rename / remove players, set PINs | ✅ | ❌ | ❌ |
+| Record a sale (winner + amount) | ✅ | ❌ | ❌ |
+| Undo last sale | ✅ | ❌ | ❌ |
+| See every player's balance | ✅ | ❌ | ❌ |
+| See **own** balance | — | ✅ | ❌ |
+| See board (names + crossed off, no amounts) | ✅ | ✅ | ✅ (the login screen needs the names) |
 
 ## Domain rules
 
-1. **Starting balance:** a whole number ≥ 1. Every player starts with it.
-   It can only be changed while **no sales** have been recorded. Changing it resets every player to the new amount.
+1. **Starting balance:** a whole number ≥ 1. Only the admin sets it.
+   Setting it again **resets**: every player's balance goes to the new amount and all sales are deleted. The UI asks for confirmation first.
 2. **Players:** at most **40**. A name is trimmed, 1–40 characters, and unique (case-insensitive).
-3. **Sale:** `(playerId, amount)`.
+   Each player has a **4-digit PIN** (`0000`–`9999`), chosen by the admin or auto-generated. PINs don't need to be unique (login is name + PIN).
+3. **Sale** (admin only): `(playerId, amount)`.
    - `amount` must be a **whole number** ≥ 1. `5.5`, `"5"`, `1e2`, and `null` are all rejected with 400.
-   - `amount` must be ≤ the player's current balance (otherwise 409).
-   - A player whose balance is 0 can't win (they're "out").
+   - `amount` must be ≤ the player's balance (otherwise 409).
+   - A player whose balance is 0 can't win.
    - On success, `balance -= amount`.
-4. **Out of money:** `balance == 0` → `out: true`. The UI crosses off the name and disables it in the winner picker.
-5. **Undo last sale:** removes the most recent sale and refunds its amount. Repeatable (each undo pops one more). 404 if there are no sales.
-6. **Edit player:** rename at any time (the same name rules apply).
-7. **Remove player:** allowed at any time. The player's sales are deleted along with them, so undo skips them.
-   *(The alternative, blocking removal when a player has sales, was rejected because it contradicts "remove after the auction starts".)*
-8. **Single auction:** there is one auction at a time. "Start a new auction" clears all players and sales.
+4. **Out of money:** `balance == 0` → `out: true`. The name is crossed off on the admin list and on the public board.
+5. **Undo last sale** (admin): removes the most recent sale and refunds it. Repeatable. 404 if there are no sales.
+6. **Edit player** (admin): rename and/or change PIN at any time. Changing the PIN logs out that player's sessions.
+7. **Remove player** (admin): allowed at any time. Deletes the player's sales and sessions.
+8. **Start new auction** (admin): deletes all players and sales.
+9. **Player login:** name + PIN → a random session token (kept in the phone's `localStorage`).
+   After **5 wrong PINs, that player is locked for 5 minutes**. Lockout state lives in the repository, not in memory, because Lambda runs several instances.
+10. **Player view** polls `GET /api/me` every 5 s so the balance updates after a sale without a manual refresh.
+
+## API sketch
+
+| Method | Path | Who | Purpose |
+|---|---|---|---|
+| GET | `/api/board` | anyone | `[{id, name, out}]` (no amounts) |
+| POST | `/api/login` | anyone | `{name, pin}` → `{token, playerId}` |
+| GET | `/api/me` | player (`Authorization: Bearer <session>`) | `{name, balance, out}` |
+| GET | `/api/admin/auction` | admin (`X-Admin-Token`) | starting balance, all players with balances, sale count |
+| PUT | `/api/admin/auction/starting-balance` | admin | set/reset (clears sales) |
+| POST/PUT/DELETE | `/api/admin/players[/{id}]` | admin | add / edit / remove |
+| POST | `/api/admin/sales` | admin | record a sale |
+| DELETE | `/api/admin/sales/last` | admin | undo |
+| DELETE | `/api/admin/auction` | admin | start a new auction |
+
+The admin token comes from the `ADMIN_TOKEN` env var: a long random string set in AWS and in local dev.
+It's compared in constant time. The frontend route `/admin/:token` keeps it in `sessionStorage` and sends it as a header,
+so the token isn't in every API URL.
 
 ## Architecture
 
 ```
-frontend (React, S3+CloudFront) --/api/*--> CloudFront --> API Gateway (HTTP API) --> Lambda (Spring Boot)
-                                                                                         |
-                                                                                    DynamoDB (1 table)
+phones (React SPA from S3 via CloudFront)
+   │  /api/*  (same origin, so no CORS)
+   ▼
+CloudFront ──► API Gateway (HTTP API) ──► Lambda: Spring Boot (SnapStart) ──► DynamoDB (1 table)
 ```
-
-CloudFront serves the SPA and routes `/api/*` to API Gateway, so the browser sees one origin.
-That means no CORS, and no mixed-content problem.
 
 Backend packages (`com.xmasauction`):
 
 ```
-controller/   REST endpoints, HTTP only
-service/      AuctionService: all rules above (pure Java, fast unit tests)
+controller/   AdminController, PlayerController, BoardController (HTTP only)
+service/      AuctionService (rules), PlayerAuthService (PIN login, lockout, sessions)
 repository/   interfaces + inmemory/ (local, tests) + dynamo/ (prod profile)
 dto/          request/response records
-model/        Player, Sale, AuctionSettings
-exception/    domain exceptions + @RestControllerAdvice -> 400/404/409 JSON
+model/        Player, Sale, AuctionSettings, Session
+security/     AdminTokenFilter, PlayerSessionFilter
+exception/    domain exceptions + @RestControllerAdvice -> 400/401/403/404/409/423 JSON
+```
+
+Frontend routes:
+
+```
+/                 player login (pick name from board, enter PIN)
+/me               my balance + board
+/admin/:token     admin dashboard: starting balance, players, record sale, undo, reset
 ```
 
 Testing strategy:
-- **Core logic (TDD, red then green):** `AuctionServiceTest`, plain JUnit using in-memory repos. Milliseconds, no Spring context.
-- **HTTP contract:** MockMvc controller tests (validation, status codes, whole-number parsing).
-- **Full workflow:** one `AuctionWorkflowIT` test drives setup → add players → sales → someone goes out → undo → edit/remove, through HTTP.
+- **Core logic (TDD, red then green):** `AuctionServiceTest` and `PlayerAuthServiceTest`, plain JUnit with in-memory repos and an injectable `Clock` (for lockout timing). No Spring context.
+- **HTTP contract + security:** MockMvc tests. Every admin endpoint returns 401 without the token, and a player can't read another player's balance.
+- **Full workflow:** `AuctionWorkflowIT` drives admin setup → players log in → sales → a player goes out (crossed off on the board) → undo → reset → edit/remove, all over HTTP.
 - **Frontend:** Vitest + React Testing Library with `fetch` stubbed.
-- **DynamoDB repos:** tested against DynamoDB Local via Testcontainers (Docker).
+- **DynamoDB repos:** tested against DynamoDB Local via Testcontainers.
 
 ## Spec-driven development
 
-- Each feature gets `specs/NNN-feature-name.md` (see [`specs/README.md`](../specs/README.md)) **before** any code.
-- A spec lists acceptance criteria as `AC-n` Given/When/Then items. Tests reference them (`// AC-2`).
-- Every PR description must contain `Spec: specs/NNN-feature-name.md`.
-- CI job `spec-check` fails if a PR changes production code (`backend/src/main/**`, non-test `frontend/src/**`, or `infra/**`) and doesn't reference an existing spec.
-- Branch protection on `main` requires `spec-check`, `backend`, and `frontend` to pass, and applies to admins too.
+- Each feature gets `specs/NNN-feature-name.md` **before** code (see [`specs/README.md`](../specs/README.md)).
+- Acceptance criteria are `AC-n` Given/When/Then items. Tests reference them (`// AC-2`).
+- Every PR description contains `Spec: specs/NNN-feature-name.md`. The `spec-check` CI job and branch protection enforce it.
 
 ## Batches (vertical slices, each ends in a commit + PR)
 
 | # | Slice | Spec | End-to-end result |
 |---|---|---|---|
-| 0 | Repo, plan, spec process, CI + spec gate, branch protection | — (process only) | Public repo with CI running on PRs |
-| 1 | Auction setup: set starting balance, add/list players (max 40) | `001-auction-setup` | On the phone, enter $100 and add names; see everyone at $100 |
-| 2 | Record a sale: whole numbers only, reject over-balance bids, deduct, cross off at 0 | `002-record-sale` | Pick a winner, type the bid, and the balance drops; a $0 player is struck through |
-| 3 | Undo last sale | `003-undo-sale` | Tap Undo and the money comes back |
-| 4 | Edit / remove players, start new auction | `004-manage-players` | Rename a typo, remove someone, or reset for next year |
-| 5 | DynamoDB repositories (`dynamo` profile) | `005-dynamodb-persistence` | The same tests pass against DynamoDB Local |
-| 6 | AWS deploy: SAM template (Lambda + SnapStart, HTTP API, DynamoDB), S3 + CloudFront | `006-aws-deploy` | A public URL works on a phone. **Needs the user's AWS go-ahead (it costs money and is outward-facing).** |
-| 7 | Blog write-up pass: screenshots, gotchas, plan vs. reality | — | `docs/blog-notes.md` ready to paste |
+| 0 | Repo, plan, spec process, CI + spec gate, branch protection | — | ✅ Done |
+| 1 | **Admin setup:** admin token gate, set starting balance, add players with PINs (max 40), admin list. Template `Item` code removed. | `001-admin-setup` | Open `/admin/<token>` on a phone, enter $100, add names and PINs, see everyone at $100. A wrong or missing token is rejected. |
+| 2 | **Record a sale:** whole numbers only, reject over-balance bids, deduct, cross off at 0 on the admin list | `002-record-sale` | Admin picks the winner and types the bid; the balance drops; a $0 player is struck through |
+| 3 | **Player login + my balance + board:** name + PIN, lockout, sessions, polling | `003-player-view` | A player logs in on their own phone and sees only their balance update after a sale, plus who's crossed off |
+| 4 | **Undo last sale + reset starting balance** | `004-undo-and-reset` | Admin fixes a mis-tap; admin resets everyone to a new amount after confirming |
+| 5 | **Manage players:** rename, change PIN, remove, start new auction | `005-manage-players` | Fix a typo, re-issue a PIN, remove someone, start fresh for next year |
+| 6 | DynamoDB repositories (`dynamo` profile) | `006-dynamodb-persistence` | The same tests pass against DynamoDB Local |
+| 7 | AWS deploy: SAM (Lambda + SnapStart, HTTP API, DynamoDB, `ADMIN_TOKEN` secret), S3 + CloudFront | `007-aws-deploy` | A public URL works on phones. **Needs the user's go-ahead (it costs money and is outward-facing).** |
+| 8 | Blog write-up pass: screenshots, gotchas, plan vs. reality | — | `docs/blog-notes.md` ready to paste |
 
 Every batch: write spec → failing test (red) → minimum code (green) → refactor → update README gaps → commit → PR.
 
 ## Known risks / open questions
 
-- **No authentication.** Anyone with the URL could record sales. Acceptable for a one-night family event on an unguessable URL. Listed as a gap; a shared PIN could be added later.
+- **Secret admin URL:** whoever sees the link is admin. It also lands in browser history and possibly CloudFront access logs.
+  Mitigation: a long random token that can be rotated by changing `ADMIN_TOKEN`. Listed as a gap.
+- **4-digit PINs are weak** (10,000 combinations). Mitigated by the 5-attempt lockout. Fine for pretend money at a family party, but not for anything real.
+- **PIN storage:** hashed (BCrypt) so they aren't stored in plain text. With only 10,000 values, though, hashing alone doesn't stop an attacker who steals the DB, and the lockout is the real control. The admin also needs to be able to *show* a PIN when a player forgets it, which conflicts with hashing. **Decision:** hash, and when a PIN is forgotten the admin sets a new one rather than looking it up.
 - **Java on Lambda cold starts:** mitigated with SnapStart. Expect ~1 s for the first request after idle.
-- **Concurrent auctioneers:** assumes one phone. The in-memory repo is synchronized, and DynamoDB uses a conditional transaction (`balance >= amount`).
-- **AWS SAM CLI is not installed yet.** It's needed in batch 6.
+- **Concurrent admins:** assumes one admin phone. The in-memory repo is synchronized, and DynamoDB uses a conditional transaction (`balance >= amount`).
+- **Polling every 5 s** from up to 40 phones is about 8 req/s. That's far inside the Lambda/DynamoDB free tiers.
+- **AWS SAM CLI is not installed yet.** It's needed in batch 7.
