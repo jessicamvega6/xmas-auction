@@ -12,7 +12,7 @@ Spring Boot 3 (Java 17) REST API on AWS Lambda (Function URL) + DynamoDB; React 
 - **Blog notes, gotchas, plan vs. reality:** [`docs/blog-notes.md`](docs/blog-notes.md)
 
 > **Status:** batch 1 built ([spec 001](specs/001-setup-and-join.md)): the admin sets the starting balance and players join.
-> Not deployed yet. Batches 2–5 (START and sales, player view, undo and reset, manage players) are next.
+> The API is live on AWS (us-east-2); the site publishes to https://jessicamvega6.github.io/xmas-auction/ when this merges. Batches 2–5 (START and sales, player view, undo and reset, manage players) are next.
 
 ## Gaps and shortcuts
 
@@ -26,7 +26,6 @@ Documented here so nothing is mistaken for "done". Documenting a gap is **not** 
 | 4-digit PINs are guessable (10,000 values), and there's no limit on wrong guesses | Chosen for ease at a party; lockout dropped as over-engineering | None planned. Pretend money only. |
 | Local runs keep data in memory; it's lost on restart | Only the Lambda uses DynamoDB | None needed |
 | On Lambda, two people joining at the same instant with the same name (or as the 40th and 41st) could both get in | The checks aren't one atomic DynamoDB write | Admin can remove a duplicate (batch 5) |
-| Not deployed | The first deploy needs AWS credentials and the owner's go-ahead | `scripts/deploy-backend.sh`, then the Pages workflow (see Deploy) |
 | Player session tokens never expire (specs 001, 003) | Random tokens that only unlock one pretend balance | None planned |
 | Setting a new PIN doesn't log the player out of phones they're already on (spec 005) | Kept simple | None planned |
 | Slow first request after idle (Lambda cold start, no SnapStart) | Kept deliberately simple | Open the admin page a minute early |
