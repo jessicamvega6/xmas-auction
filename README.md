@@ -27,6 +27,8 @@ Documented here so nothing is mistaken for "done". Documenting a gap is **not** 
 | 4-digit PINs are guessable (10,000 values), and there's no limit on wrong guesses | Chosen for ease at a party; lockout dropped as over-engineering | None planned. Pretend money only. |
 | No data storage at all yet | Template's H2 database removed; nothing needs storage until batch 1 | DynamoDB (in-memory for tests), batch 1 |
 | Not deployed | The first deploy needs AWS credentials and the owner's go-ahead | Batch 1 |
+| Player session tokens never expire (specs 001, 003) | Random tokens that only unlock one pretend balance | None planned |
+| Setting a new PIN doesn't log the player out of phones they're already on (spec 005) | Kept simple | None planned |
 | Slow first request after idle (Lambda cold start, no SnapStart) | Kept deliberately simple | Open the admin page a minute early |
 | Spec gate proves every acceptance criterion has a passing, tagged test, but not that the test really checks it (or that a skipped test isn't carrying a tag) | A script can't judge test quality | Human review of each PR |
 | Branch protection can be turned off by the repo owner | GitHub always lets owners change settings | None. Process discipline. |
