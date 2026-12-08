@@ -1,9 +1,9 @@
 # xmas-auction
 
 A mobile-first web app for running a family **Xmas Auction**. Everyone starts with the same
-pretend money. The admin (auctioneer) uses a secret admin link to record who won each gift and for how much,
-and the app deducts the bid. Each player logs in on their own phone with their name and a 4-digit PIN,
-and sees only their own balance. Anyone who runs out of money is crossed off on the shared board.
+pretend money. Players join on their own phones by entering their name and choosing a 4-digit PIN.
+The admin (auctioneer) uses a secret admin link to set the starting balance and to record who won each gift
+and for how much, and the app deducts the bid. Each player sees only their own balance. Anyone who runs out of money is crossed off on the shared board.
 
 Spring Boot 3 (Java 17) REST API + React (Vite) frontend. Deploy target: AWS Lambda + DynamoDB, with the frontend on S3/CloudFront.
 
@@ -23,6 +23,7 @@ Documented here so nothing is mistaken for "done". Documenting a gap is **not** 
 | No auction features yet; the template's `Item` CRUD is still in place | Batch 0 was repo/process setup only | Batches 1–4 |
 | No admin or player auth yet | Not built yet | Admin token: batch 1. Player PIN login: batch 3. |
 | Admin access is a secret URL: anyone who sees the link is admin, and it stays in browser history | Chosen for simplicity over a password or Cognito | Rotate `ADMIN_TOKEN` if leaked. Not planned further. |
+| Self-join allows name squatting (someone joins as "Grandma" first) | Players register themselves | Admin can remove players (batch 5). Joining closes at the first sale. |
 | 4-digit PINs are guessable (10,000 values) | Chosen for ease at a party | 5-attempt lockout (batch 3). Pretend money only. |
 | Data is in-memory only (lost on restart) | DynamoDB comes in batch 5 | Batch 5 |
 | Not deployed | AWS deploy needs the owner's go-ahead and credentials | Batch 6 |
