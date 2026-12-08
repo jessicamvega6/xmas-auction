@@ -1,10 +1,11 @@
 # xmas-auction
 
 A mobile-first web app for running a family **Xmas Auction**. Everyone starts with the same
-pretend money. The auctioneer records who won each gift and for how much, the app deducts the
-bid, and anyone who runs out of money gets crossed off.
+pretend money. Players join on their own phones by entering their name and choosing a 4-digit PIN.
+The admin (auctioneer) uses a secret admin link to set the starting balance and to record who won each gift
+and for how much, and the app deducts the bid. Each player sees only their own balance. Anyone who runs out of money is crossed off on the shared board.
 
-Spring Boot 3 (Java 17) REST API + React (Vite) frontend. Deploy target: AWS Lambda + DynamoDB, with the frontend on S3/CloudFront.
+Spring Boot 3 (Java 17) REST API on AWS Lambda (Function URL) + DynamoDB; React (Vite) frontend on GitHub Pages.
 
 - **Plan:** [`docs/PLAN.md`](docs/PLAN.md)
 - **Specs (written before code):** [`specs/`](specs/)
@@ -20,9 +21,13 @@ Documented here so nothing is mistaken for "done". Documenting a gap is **not** 
 | Gap / shortcut | Why | Planned fix |
 |---|---|---|
 | No auction features yet; the template's `Item` CRUD is still in place | Batch 0 was repo/process setup only | Batches 1–4 |
-| No authentication: anyone with the URL can change data | One-night family event; keeps the app simple | Optional shared PIN (not scheduled) |
-| Data is in-memory only (lost on restart) | DynamoDB comes in batch 5 | Batch 5 |
-| Not deployed | AWS deploy needs the owner's go-ahead and credentials | Batch 6 |
+| No admin or player auth yet | Not built yet | Admin token: batch 1. Player PIN login: batch 3. |
+| Admin access is a secret URL: anyone who sees the link is admin, and it stays in browser history | Chosen for simplicity over a password or Cognito | Rotate `ADMIN_TOKEN` if leaked. Not planned further. |
+| Self-join allows name squatting (someone joins as "Grandma" first) | Players register themselves | Admin can remove players (batch 5). Joining closes when the admin taps START. |
+| 4-digit PINs are guessable (10,000 values), and there's no limit on wrong guesses | Chosen for ease at a party; lockout dropped as over-engineering | None planned. Pretend money only. |
+| Data is in-memory only (lost on restart) | DynamoDB comes with the first deploy | Batch 1 |
+| Not deployed | The first deploy needs AWS credentials and the owner's go-ahead | Batch 1 |
+| Slow first request after idle (Lambda cold start, no SnapStart) | Kept deliberately simple | Open the admin page a minute early |
 | Spec gate checks that a spec *exists*, not that it matches the code | A script can't judge spec quality | Human review of each PR |
 | Branch protection can be turned off by the repo owner | GitHub always lets owners change settings | None. Process discipline. |
 
