@@ -67,7 +67,8 @@ Deploy:
 | # | Slice | Spec | Live result |
 |---|---|---|---|
 | 0 | Repo, plan, CI + spec gate | — | ✅ Done |
-| 1 | **Setup + join, deployed:** remove template `Item`; admin sets the starting balance; players join; admin list; DynamoDB repo; SAM deploy; Pages deploy | `001-setup-and-join` | On real phones: admin sets $100, a player joins and sees $100 |
+| 0b | Remove the template's sample `Item` code, JPA and H2 | `000-remove-template-sample` | Placeholder page; `/api/items` returns 404 |
+| 1 | **Setup + join, deployed:** admin sets the starting balance; players join; admin list; DynamoDB repo; SAM deploy; Pages deploy | `001-setup-and-join` | On real phones: admin sets $100, a player joins and sees $100 |
 | 2 | **START + record a sale:** START button (joining closes), whole numbers, ≤ balance, cross off at 0 | `002-start-and-record-sale` | Admin taps START; a late join is refused; admin records a win; the balance drops; a $0 player is struck through |
 | 3 | **Player login + live balance + board** (polling) | `003-player-view` | A player reopens the app, logs in, and watches their balance change |
 | 4 | **Undo + reset** | `004-undo-and-reset` | Admin fixes a mis-tap; admin resets everyone and the game returns to the lobby |
