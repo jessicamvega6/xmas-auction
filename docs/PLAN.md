@@ -37,7 +37,7 @@ plus a shared board where anyone who is out of money is crossed off.
 4. **Out:** balance 0 → crossed off on the admin list and on the board. A player who is out can't win.
 5. **Undo last sale** (admin): refunds the most recent sale. Repeatable.
 6. **Manage players** (admin): rename, set a replacement PIN (for a forgotten one), remove (also deletes their sales), start a new auction (deletes everyone).
-7. **Login:** name + PIN → a session token stored on the phone. **5 wrong PINs → that player is locked for 5 minutes.** The counter is stored on the player record, because Lambda may run several copies.
+7. **Login:** name + PIN → a session token stored on the phone. No lockout after wrong PINs (removed 2026-12-08: not needed for a party game).
 8. PINs are stored hashed (BCrypt).
 9. The player screen refreshes its balance every 5 s.
 
@@ -68,7 +68,7 @@ Deploy:
 | 0 | Repo, plan, CI + spec gate | — | ✅ Done |
 | 1 | **Setup + join, deployed:** remove template `Item`; admin sets the starting balance; players join; admin list; DynamoDB repo; SAM deploy; Pages deploy | `001-setup-and-join` | On real phones: admin sets $100, a player joins and sees $100 |
 | 2 | **Record a sale:** whole numbers, ≤ balance, cross off at 0, joining closes | `002-record-sale` | Admin records a win; the balance drops; a $0 player is struck through |
-| 3 | **Player login + live balance + board** (lockout, polling) | `003-player-view` | A player reopens the app, logs in, and watches their balance change |
+| 3 | **Player login + live balance + board** (polling) | `003-player-view` | A player reopens the app, logs in, and watches their balance change |
 | 4 | **Undo + reset** | `004-undo-and-reset` | Admin fixes a mis-tap; admin resets everyone |
 | 5 | **Manage players** (rename, replacement PIN, remove, new auction) | `005-manage-players` | Fix a typo, help a forgotten PIN, remove an impostor |
 | 6 | Blog write-up: screenshots, gotchas, plan vs. reality | — | `docs/blog-notes.md` ready to paste |
@@ -84,7 +84,7 @@ Deploy:
 
 - **Cold starts:** without SnapStart, the first request after idle takes several seconds. Open the admin page a minute before starting. Polling keeps it warm during the party.
 - **Secret admin URL:** whoever sees it is admin. Rotate `ADMIN_TOKEN` if it leaks.
-- **4-digit PINs** are guessable. The lockout limits this, and it's only pretend money.
+- **4-digit PINs** are guessable, and there is no limit on wrong guesses. Accepted, since it's pretend money at a family party.
 - **Name squatting:** someone could join as "Grandma" first. The admin can remove them, and joining closes at the first sale.
 - **The Function URL is public.** Anyone can call the API, but admin actions need the token and balances need a session.
 - **One admin phone assumed.** Sales use a DynamoDB conditional write (`balance >= amount`), so two admins can't overdraw a player.

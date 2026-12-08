@@ -15,6 +15,7 @@ Append as we go. Don't rewrite history.
 | 2026-12-08 | Starting balance locked after the first sale | Admin can reset at any time (clears all sales, after confirming) | Requirements change |
 | 2026-12-08 | Admin adds players and sets their PINs | **Players join themselves** with their name and their own PIN. Joining closes at the first sale. | Requirements change. It moved "add player" from the admin screen to the player screen and changed batch 1 to "setup + join". |
 | 2026-12-08 | Lambda **+ SnapStart**, API Gateway, CloudFront + S3 for the frontend; deploy in the last batch | **Lambda Function URL** (no API Gateway, no SnapStart) + DynamoDB; frontend on **GitHub Pages**; **live from batch 1** | The user pushed back: "hosted live, but it doesn't need the full nine yards." The plan was cut back (see "Claude kept over-engineering" below). |
+| 2026-12-08 | 5 wrong PINs → player locked for 5 minutes, with counters stored in DynamoDB | **No lockout** | The user cut it: not needed for a party game. Another over-engineering example (below). |
 | 2026-12-08 | Branch protection = required status checks | Also **require PRs** | The spec step only runs on `pull_request`, so a direct push to `main` would have passed `spec-check` without a spec |
 
 ## Claude kept over-engineering
@@ -29,6 +30,7 @@ A recurring theme: **Claude Code kept trying to over-engineer a one-night family
   - a DynamoDB Local test suite (the real live deployment is now the integration check)
   - a separate "DynamoDB" batch and a separate "deploy" batch (both folded into batch 1)
   - a custom security-filter package (now a simple header check)
+- **PIN lockout** (5 wrong PINs → locked for 5 minutes). Claude added it on its own and justified it with a security argument ("only 10,000 PINs"). That pulled in a database-backed counter, timing logic, a `Clock` for tests, and a new error code. The user cut it: "it's not needed for this party game." The worst case is a cousin peeking at someone's pretend balance.
 - **Lesson for the post:** AI coding agents default to "production-grade" architecture. Say up front how small the thing is (users, nights, stakes) and **ask for the simplest thing that works**. Then push back when the plan grows anyway.
 
 ## Gotchas
@@ -42,8 +44,8 @@ A recurring theme: **Claude Code kept trying to over-engineer a one-night family
   - S3 + CloudFront < $1/mo
 - **A required check that is skipped can still be "green".** The spec gate only runs on PRs, so branch protection must also require PRs, or a direct push slips through.
 - **"Private balance" turns a tiny app into an auth project.** It needs player identity, sessions, PIN lockout, and an admin secret.
-- **Hashing a 4-digit PIN gives little protection.** There are only 10,000 values to try. The rate limit/lockout is the real defence.
-- **Lockout counters can't live in memory on Lambda.** Several instances may serve requests, so the counters go in the database.
+- **Hashing a 4-digit PIN gives little protection.** There are only 10,000 values to try. A lockout would be the real defence, but it was dropped as overkill for this game.
+- *(Superseded: lockout removed.)* Lockout counters can't live in memory on Lambda. Several instances may serve requests, so they'd have to go in the database.
 - **Jackson accepts `5.5` as an `int` by default** (it silently truncates). Whole-number-only bids need `ACCEPT_FLOAT_AS_INT` turned off.
 - **Self-registration opens the door to name squatting.** Someone can join as "Grandma" first. The defences are "admin can remove" and "joining closes at the first sale".
 - **A reset re-opens joining.** Because joining is tied to "no sales yet" and a reset clears the sales, this falls out of the rules. It's worth spelling out so it isn't mistaken for a bug.
