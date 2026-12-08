@@ -1,17 +1,27 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
 import App from './App'
+import { mockApi } from './testUtils'
 
-// Spec: specs/000-remove-template-sample.md
-describe('App placeholder', () => {
-  // AC-000-3
-  it('shows the Xmas Auction title and makes no API calls', () => {
-    const fetch = vi.fn()
-    vi.stubGlobal('fetch', fetch)
+// Spec: specs/001-setup-and-join.md
+describe('App header', () => {
+  afterEach(() => {
+    window.location.hash = ''
+  })
 
-    render(<App />)
+  // AC-001-16
+  it.each(['', '#/admin/secret', '#/me'])('reads "Christmas Auction" on %s', async (hash) => {
+    window.location.hash = hash
+    localStorage.setItem('auction.session', JSON.stringify({ token: 't', name: 'Grandma', balance: 100 }))
+    mockApi([
+      ['GET', '/api/game', 200, { state: 'LOBBY', startingBalance: 100 }],
+      ['GET', '/api/admin/game', 200, { state: 'LOBBY', startingBalance: 100, players: [] }],
+    ])
 
-    expect(screen.getByRole('heading', { name: 'Xmas Auction' })).toBeInTheDocument()
-    expect(fetch).not.toHaveBeenCalled()
+    await act(async () => render(<App />))
+
+    expect(within(screen.getByRole('banner')).getByText('Christmas Auction')).toBeInTheDocument()
+    expect(screen.queryByText('Xmas Auction')).not.toBeInTheDocument()
+    localStorage.clear()
   })
 })

@@ -1,0 +1,78 @@
+package com.xmasauction.service;
+
+import com.xmasauction.dto.Dtos.AdminGameView;
+import com.xmasauction.dto.Dtos.GameView;
+import com.xmasauction.dto.Dtos.JoinResponse;
+import com.xmasauction.dto.Dtos.PlayerView;
+import com.xmasauction.exception.ApiException;
+import com.xmasauction.model.Game;
+import com.xmasauction.model.GameState;
+import com.xmasauction.model.Player;
+import com.xmasauction.repository.AuctionRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+@Service
+public class AuctionService {
+    public static final int MAX_PLAYERS = 40;
+    private static final Pattern PIN = Pattern.compile("\\d{4}");
+
+    private final AuctionRepository repo;
+    private final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
+
+    public AuctionService(AuctionRepository repo) {
+        this.repo = repo;
+    }
+
+    public synchronized GameView setStartingBalance(int amount) {
+        if (amount < 1) throw badRequest("Starting balance must be a whole number of at least 1");
+        Game game = new Game(amount, repo.getGame().state());
+        repo.saveGame(game);
+        return new GameView(game.state(), game.startingBalance());
+    }
+
+    public GameView publicGame() {
+        Game game = repo.getGame();
+        return new GameView(game.state(), game.startingBalance());
+    }
+
+    public AdminGameView adminGame() {
+        Game game = repo.getGame();
+        List<PlayerView> players = repo.findAllPlayers().stream()
+                .map(p -> new PlayerView(p.id(), p.name(), p.balance(), p.out()))
+                .toList();
+        return new AdminGameView(game.state(), game.startingBalance(), players);
+    }
+
+    public synchronized JoinResponse join(String rawName, String pin) {
+        String name = rawName == null ? "" : rawName.trim();
+        if (name.isEmpty() || name.length() > 40) throw badRequest("Name must be 1 to 40 characters");
+        if (pin == null || !PIN.matcher(pin).matches()) throw badRequest("PIN must be exactly 4 digits");
+
+        Game game = repo.getGame();
+        if (game.startingBalance() == null || game.state() != GameState.LOBBY) {
+            throw new ApiException(HttpStatus.CONFLICT, "Joining is closed");
+        }
+        List<Player> players = repo.findAllPlayers();
+        if (players.size() >= MAX_PLAYERS) throw new ApiException(HttpStatus.CONFLICT, "Auction is full");
+        String key = name.toLowerCase(Locale.ROOT);
+        if (players.stream().anyMatch(p -> p.name().toLowerCase(Locale.ROOT).equals(key))) {
+            throw new ApiException(HttpStatus.CONFLICT, "That name is taken");
+        }
+
+        Player player = new Player(UUID.randomUUID().toString(), name, bcrypt.encode(pin),
+                game.startingBalance(), UUID.randomUUID().toString(), System.currentTimeMillis());
+        repo.savePlayer(player);
+        return new JoinResponse(player.id(), player.name(), player.balance(), player.sessionToken());
+    }
+
+    private static ApiException badRequest(String message) {
+        return new ApiException(HttpStatus.BAD_REQUEST, message);
+    }
+}

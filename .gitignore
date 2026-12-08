@@ -10,3 +10,6 @@ frontend/dist/
 .idea/
 *.iml
 .vscode/
+
+# AWS SAM
+infra/.aws-sam/

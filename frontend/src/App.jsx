@@ -1,9 +1,43 @@
-// Placeholder until batch 1 adds the admin and player screens (spec 000).
-export default function App() {
+import { useEffect, useState } from 'react'
+import AdminPage from './pages/AdminPage'
+import JoinPage from './pages/JoinPage'
+import MePage from './pages/MePage'
+
+// Hash routes, because GitHub Pages can't rewrite deep links: #/, #/me, #/admin/<token>
+function useHash() {
+  const [hash, setHash] = useState(window.location.hash)
+  useEffect(() => {
+    const onChange = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', onChange)
+    return () => window.removeEventListener('hashchange', onChange)
+  }, [])
+  return hash
+}
+
+function Star() {
   return (
-    <main className="container">
-      <h1>Xmas Auction</h1>
-      <p>Getting ready…</p>
-    </main>
+    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="#E8B04A" />
+    </svg>
+  )
+}
+
+export default function App() {
+  const hash = useHash()
+  const admin = hash.match(/^#\/admin\/(.+)$/)
+
+  let page = <JoinPage />
+  if (admin) page = <AdminPage token={decodeURIComponent(admin[1])} />
+  else if (hash === '#/me') page = <MePage />
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <span className="brand"><Star />Christmas Auction</span>
+        {admin && <span className="chip">ADMIN</span>}
+      </header>
+      <div className="lights" aria-hidden="true" />
+      <main className="content">{page}</main>
+    </div>
   )
 }

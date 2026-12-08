@@ -37,6 +37,9 @@ A recurring theme: **Claude Code kept trying to over-engineer a one-night family
 
 ## Gotchas
 
+- **First deploy (2026-12-08):** `sam build` + `sam deploy` of the Spring Boot Lambda took a few minutes; the package is 29 MB. The first request after idle took about **5 s** (cold start, no SnapStart), as the plan expected.
+- **Headless Chrome won't go narrower than 500 px**, so a 390 px "phone" screenshot is silently cropped. Not a layout bug.
+
 - **GitHub Pages can't host a backend.** It's static only. If the frontend is on HTTPS (Pages, CloudFront), the API must be HTTPS too, or the browser blocks it as mixed content.
 - **AWS cost comparison** (approx., us-east-1, Dec 2026):
   - Lightsail container ~$10/mo

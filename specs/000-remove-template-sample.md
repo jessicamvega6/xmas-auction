@@ -12,6 +12,7 @@ and it pulls in JPA + H2, which the plan replaced with DynamoDB. Removing it now
 ## Acceptance criteria
 
 - **AC-000-3:** Given a phone opens the app, then it shows the **"Xmas Auction"** title and **makes no API calls** (the item list UI is gone; batch 1 adds the real screens).
+  *Superseded by [spec 001](001-setup-and-join.md): the real screens call the API, and the title is "Christmas Auction" (AC-001-16). Its test was removed.*
 
 ## Backend
 

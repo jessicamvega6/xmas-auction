@@ -1,13 +1,60 @@
-/* Mobile-first base styles. */
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
-  background: #f6f6f8;
-  color: #222;
+/* Look: docs/designs/README.md */
+:root {
+  --pine: #0f3d2e; --pine-light: #174a39; --pine-line: #2e6b4f;
+  --cream: #fbf6ec; --ink: #1e1e1c; --muted-ink: #55534d; --muted: #c9d8cf;
+  --cranberry: #b3263a; --gold: #e8b04a; --coral: #e35d6e;
 }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--pine); color: var(--cream); font-family: Inter, system-ui, sans-serif; }
+h1, h2 { font-family: Fraunces, Georgia, serif; font-weight: 600; margin: 0; }
+a { color: var(--gold); font-weight: 600; }
+.app { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 12px; }
+.brand { display: flex; align-items: center; gap: 10px; font-family: Fraunces, Georgia, serif; font-weight: 800; font-size: 22px; }
+.chip { background: var(--gold); color: var(--pine); font-size: 12px; font-weight: 700; letter-spacing: .08em; padding: 6px 10px; border-radius: 999px; }
+.lights { height: 16px; border-top: 1px solid rgba(251,246,236,.25);
+  background: radial-gradient(circle at 50% 45%, var(--gold) 3.5px, transparent 4.5px) 0 0/24px 16px repeat-x,
+              radial-gradient(circle at 50% 45%, var(--coral) 3.5px, transparent 4.5px) 12px 0/24px 16px repeat-x; }
+.content { flex: 1; padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 14px; }
 
-.container {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 1rem;
-}
+.status { align-self: flex-start; display: flex; align-items: center; gap: 8px; margin: 0; background: var(--pine-light); border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 600; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+.card, .sheet { background: var(--cream); color: var(--ink); display: flex; flex-direction: column; gap: 10px; }
+.card { border-radius: 20px; padding: 20px; }
+.card h1 { font-size: 22px; }
+label { font-size: 15px; font-weight: 600; }
+.card label { font-weight: 400; font-size: 14px; color: var(--muted-ink); }
+input { height: 56px; border: 2px solid #d8d0be; border-radius: 14px; padding: 0 16px; font: 500 18px Inter, sans-serif; background: #fff; color: var(--ink); width: 100%; }
+input:focus { outline: 3px solid var(--gold); outline-offset: 2px; }
+.money-input { display: flex; align-items: center; gap: 8px; border: 2px solid #d8d0be; border-radius: 14px; padding: 0 14px; background: #fff; }
+.money-input span { font: 600 26px Fraunces, serif; color: var(--pine); }
+.money-input input { border: 0; padding: 0; font: 600 26px Fraunces, serif; }
+.pin { letter-spacing: .6em; font-size: 26px; text-align: center; }
+button.primary { height: 54px; border: 0; border-radius: 14px; background: var(--cranberry); color: #fff; font: 700 17px Inter, sans-serif; cursor: pointer; }
+button.primary:disabled { opacity: .6; }
+.error { margin: 0; background: #fbe3e6; color: #8a1c2c; border-radius: 12px; padding: 10px 12px; font-size: 15px; font-weight: 600; }
+.hint { margin: 0; font-size: 13px; color: var(--muted-ink); }
+
+.section-head { display: flex; align-items: baseline; justify-content: space-between; }
+.section-head h2 { font-size: 22px; }
+.section-head span { font-size: 14px; color: var(--muted); }
+.list { list-style: none; margin: 0; padding: 4px 16px; background: var(--pine-light); border-radius: 20px; }
+.list li { display: flex; justify-content: space-between; align-items: center; min-height: 44px; border-bottom: 1px solid rgba(251,246,236,.12); }
+.list li:last-child { border-bottom: 0; }
+.list .amount { font-family: Fraunces, serif; font-weight: 600; color: var(--gold); }
+.list .out span:first-child { text-decoration: line-through; text-decoration-color: var(--coral); text-decoration-thickness: 2px; color: #9fb5a8; }
+.muted { color: var(--muted); }
+
+.hero { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 6px 8px 10px; }
+.hero h1 { font-size: 30px; }
+.hero p { margin: 0; font-size: 16px; line-height: 1.45; color: var(--muted); }
+.hero strong { color: var(--gold); }
+.sheet { margin: 0 -20px -24px; flex: 1; border-radius: 28px 28px 0 0; padding: 26px 24px 28px; }
+.sheet label + input, .sheet input + label { margin-top: 0; }
+.sheet .pin + .hint { margin-top: -4px; }
+.sheet a { color: var(--pine); align-self: center; }
+
+.greeting { font-size: 28px; }
+.balance-card { background: var(--cream); color: var(--ink); border: 3px solid var(--gold); border-radius: 24px; padding: 22px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.balance-card .label { font-size: 14px; font-weight: 700; letter-spacing: .08em; color: var(--muted-ink); }
+.balance-card .balance { font: 800 76px/1.05 Fraunces, serif; color: var(--pine); }

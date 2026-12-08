@@ -1,0 +1,56 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Christmas Auction API - one Lambda (Function URL) and one DynamoDB table
+
+Parameters:
+  AdminToken:
+    Type: String
+    NoEcho: true
+    MinLength: 16
+    Description: Secret in the admin URL (#/admin/<token>)
+
+Resources:
+  AuctionTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend
+      Handler: com.xmasauction.StreamLambdaHandler::handleRequest
+      Runtime: java17
+      Architectures: [arm64]
+      MemorySize: 1536
+      Timeout: 30
+      Environment:
+        Variables:
+          SPRING_PROFILES_ACTIVE: dynamo
+          SPRING_DEVTOOLS_RESTART_ENABLED: 'false'
+          TABLE_NAME: !Ref AuctionTable
+          ADMIN_TOKEN: !Ref AdminToken
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AuctionTable
+      FunctionUrlConfig:
+        AuthType: NONE
+        Cors:
+          AllowOrigins:
+            - https://jessicamvega6.github.io
+            - http://localhost:5173
+          AllowHeaders: [content-type, x-admin-token, authorization]
+          AllowMethods: ['*']
+
+Outputs:
+  ApiUrl:
+    Description: Set this as the API_URL repository variable for the Pages build
+    Value: !GetAtt ApiFunctionUrl.FunctionUrl
