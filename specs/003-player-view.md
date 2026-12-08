@@ -6,7 +6,7 @@
 ## Why
 
 Players keep their phones out during the auction. They need to see their own balance change as they win
-gifts, see who is out, and get back in if they close the page.
+gifts, see who is out, and get back in if they close the page. Once in, they stay in: there is no log out.
 
 ## Acceptance criteria
 
@@ -22,7 +22,7 @@ gifts, see who is out, and get back in if they close the page.
 - **AC-003-7:** Given `#/me` is open, then it calls `/api/me` and `/api/board` again every 5 seconds and updates without reloading the page.
 - **AC-003-8:** Given the board, then players who are out are crossed off and marked OUT, and the player's own name is marked "(you)".
 - **AC-003-9:** Given no saved token, or the API returns 401, when the player opens `#/me`, then they are sent to the login form (name + PIN).
-- **AC-003-10:** Given the player taps **Log out**, then the saved token is removed and they go to `#/`.
+- **AC-003-10:** Given a player is logged in on a phone, then the app has no **Log out** control, and the saved token stays until the admin removes the player or starts a new auction (the API then returns 401 and AC-003-9 applies).
 
 ## API
 
@@ -36,7 +36,7 @@ gifts, see who is out, and get back in if they close the page.
 
 Design: [04 Player board](../docs/designs/04-player-board.png).
 
-- **Header:** "Hi, <name>" and **Log out**.
+- **Header:** "Hi, <name>". No log out.
 - **Balance card:** "YOUR BALANCE", the amount, "of $100 · you've won 2 gifts", and a small "Live · updates every few seconds".
 - **Who's still bidding:** "N of M left", then the list.
 - **Login (`#/` link "Already joined? Log in"):** name and 4 PIN boxes, **Log in**.
