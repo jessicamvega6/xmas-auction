@@ -34,7 +34,7 @@ Documented here so nothing is mistaken for "done". Documenting a gap is **not** 
 ## Run the tests
 
 ```bash
-cd backend && ./mvnw test     # backend (JUnit + MockMvc)
+cd backend && ./mvnw test     # backend (JUnit + MockMvc; no tests until batch 1)
 cd frontend && npm test       # frontend (Vitest + React Testing Library); npm run test:watch to re-run on save
 scripts/test-check-spec.sh    # the CI spec gate
 ```
@@ -82,7 +82,6 @@ None yet: the template's sample `/api/items` was removed ([spec 000](specs/000-r
 backend/
   pom.xml                     Spring Boot web + validation (no database yet)
   src/main/java/com/xmasauction/Application.java
-  src/test/.../TemplateSampleRemovedTest.java
 frontend/
   vite.config.js              /api proxy to the backend
   src/App.jsx                 placeholder page (batch 1 adds the real screens)

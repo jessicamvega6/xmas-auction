@@ -11,15 +11,12 @@ and it pulls in JPA + H2, which the plan replaced with DynamoDB. Removing it now
 
 ## Acceptance criteria
 
-- **AC-000-1:** Given the backend is running, when anything calls `/api/items`, then it gets **404** (the sample API is gone).
-- **AC-000-2:** Given the backend starts, then it starts **without a database** (no JPA, no H2, no `data.sql`).
 - **AC-000-3:** Given a phone opens the app, then it shows the **"Xmas Auction"** title and **makes no API calls** (the item list UI is gone; batch 1 adds the real screens).
 
-## API
+## Backend
 
-| Method | Path | Body | Success | Errors |
-|---|---|---|---|---|
-| any | `/api/items[/{id}]` | | — | 404 (removed) |
+The `item/` package, `data.sql`, H2 settings and the JPA + H2 dependencies are deleted. There are no backend
+criteria: a test proving deleted code is gone wasn't worth keeping (owner's call, 2026-12-08).
 
 ## UI (mobile-first)
 
