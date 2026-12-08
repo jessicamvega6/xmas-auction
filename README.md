@@ -1,26 +1,46 @@
 # xmas-auction
 
-Spring Boot 3 (Java 17) REST API + React (Vite) frontend, with full CRUD for an `Item` already wired end to end.
+A mobile-first web app for running a family **Xmas Auction**. Everyone starts with the same
+pretend money. The auctioneer records who won each gift and for how much, the app deducts the
+bid, and anyone who runs out of money gets crossed off.
+
+Spring Boot 3 (Java 17) REST API + React (Vite) frontend. Deploy target: AWS Lambda + DynamoDB, with the frontend on S3/CloudFront.
+
+- **Plan:** [`docs/PLAN.md`](docs/PLAN.md)
+- **Specs (written before code):** [`specs/`](specs/)
+- **Blog notes, gotchas, plan vs. reality:** [`docs/blog-notes.md`](docs/blog-notes.md)
+
+> **Status:** batch 0 (repo, plan, CI, spec gate). The app still contains the template's sample
+> `Item` CRUD. Auction features start in batch 1.
+
+## Gaps and shortcuts
+
+Documented here so nothing is mistaken for "done". Documenting a gap is **not** implementing it.
+
+| Gap / shortcut | Why | Planned fix |
+|---|---|---|
+| No auction features yet; the template's `Item` CRUD is still in place | Batch 0 was repo/process setup only | Batches 1–4 |
+| No authentication: anyone with the URL can change data | One-night family event; keeps the app simple | Optional shared PIN (not scheduled) |
+| Data is in-memory only (lost on restart) | DynamoDB comes in batch 5 | Batch 5 |
+| Not deployed | AWS deploy needs the owner's go-ahead and credentials | Batch 6 |
+| Spec gate checks that a spec *exists*, not that it matches the code | A script can't judge spec quality | Human review of each PR |
+| Branch protection can be turned off by the repo owner | GitHub always lets owners change settings | None. Process discipline. |
 
 ## Run the tests
 
 ```bash
 cd backend && ./mvnw test     # backend (JUnit + MockMvc)
 cd frontend && npm test       # frontend (Vitest + React Testing Library); npm run test:watch to re-run on save
+scripts/test-check-spec.sh    # the CI spec gate
 ```
 
-## Create a new project from this template
+## Contributing: spec-driven, test-first
 
-```bash
-./create-project.sh <project-name> [base-package] [parent-dir]
-
-# examples
-./create-project.sh todo-app                       # -> ../todo-app, package com.example.app
-./create-project.sh todo-app com.jess.todo         # also renames the Java package
-./create-project.sh todo-app com.jess.todo ~/code  # -> ~/code/todo-app
-```
-
-The script copies everything except build output (`node_modules`, `target`, `dist`), replaces the template name, and moves the Java sources to your package. It also runs `git init` on `main` and makes the first commit, so the new project starts as its own repo (add a remote with `git remote add origin <url>`).
+1. Write or update a spec in `specs/NNN-name.md` (see [`specs/README.md`](specs/README.md)).
+2. Write a failing test for each acceptance criterion. Run it and watch it go **red**.
+3. Write the minimum code to turn it **green**, then refactor.
+4. Open a PR whose description contains `Spec: specs/NNN-name.md`.
+   CI (`spec-check`, `backend`, `frontend`) must pass before `main` accepts the merge.
 
 ## Run it
 
@@ -66,7 +86,7 @@ Every backend restart resets the in-memory database to the rows in `data.sql`.
 ```
 backend/
   pom.xml
-  src/main/java/com/example/app/
+  src/main/java/com/xmasauction/
     Application.java          Spring Boot entry point
     item/Item.java            JPA entity + validation
     item/ItemRepository.java  Spring Data repository
