@@ -57,6 +57,9 @@ A recurring theme: **Claude Code kept trying to over-engineer a one-night family
 - **A Lambda Function URL is public (auth type NONE)** and handles CORS itself. The allowed origin must be the GitHub Pages origin, and the allowed headers must include `X-Admin-Token` and `Authorization`.
 - **SAM vs. CDK:** both compile to CloudFormation. For three resources (Lambda, Function URL, table), SAM's ~30 lines of YAML beat CDK's code plus a one-time `cdk bootstrap` step. CDK in Java was tempting ("even the infrastructure is Java"), but SAM stayed.
 - **"A spec exists" is a weak gate.** An empty file, a spec with no criteria, or an old spec reused for new code all passed. Traceability IDs (`AC-001-2` in the spec, `// AC-001-2` in a test) close most of that for ~60 lines of bash. The rest (is the test *good*?) still needs a human.
+- **Deleting code still needs a spec under this gate.** Removing the template's sample `Item` CRUD touched production code, so it got a tiny spec (000) whose criteria describe the *absence*: `/api/items` returns 404, no database starts, and the page makes no API calls.
+  - *Follow-up:* the owner then removed the backend "it's gone" test (`TemplateSampleRemovedTest`) as unnecessary, so spec 000 now has only the frontend criterion. Writing tests for code that no longer exists is another small example of over-doing it.
+- **Stale build output can fake a test result.** After deleting `data.sql`, the "no data.sql" test still failed: an old copy was sitting in `target/classes`. `./mvnw clean test` fixed it. CI always starts clean, so it wouldn't have been fooled. Locally, use `clean` after deleting resources.
 - **S3 is a great static host but a bad database.** It has no transactions, and "subtract the bid" needs atomicity.
 
 ## Screenshots / demo

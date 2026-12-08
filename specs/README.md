@@ -36,4 +36,4 @@ Docs-only, test-only and CI-only PRs don't need a spec, but the stale-tag check 
 
 | Spec | Status |
 |---|---|
-| _(none yet)_ | |
+| [000-remove-template-sample](000-remove-template-sample.md) | Implemented |

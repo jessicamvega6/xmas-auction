@@ -11,8 +11,8 @@ Spring Boot 3 (Java 17) REST API on AWS Lambda (Function URL) + DynamoDB; React 
 - **Specs (written before code):** [`specs/`](specs/)
 - **Blog notes, gotchas, plan vs. reality:** [`docs/blog-notes.md`](docs/blog-notes.md)
 
-> **Status:** batch 0 (repo, plan, CI, spec gate). The app still contains the template's sample
-> `Item` CRUD. Auction features start in batch 1.
+> **Status:** batch 0 done (repo, plan, CI, spec gate), and the template's sample `Item` code is removed.
+> The app is a placeholder page; auction features start in batch 1.
 
 ## Gaps and shortcuts
 
@@ -20,12 +20,12 @@ Documented here so nothing is mistaken for "done". Documenting a gap is **not** 
 
 | Gap / shortcut | Why | Planned fix |
 |---|---|---|
-| No auction features yet; the template's `Item` CRUD is still in place | Batch 0 was repo/process setup only | Batches 1–4 |
+| No auction features yet: the app is a placeholder page | Template sample removed; features not built yet | Batches 1–5 |
 | No admin or player auth yet | Not built yet | Admin token: batch 1. Player PIN login: batch 3. |
 | Admin access is a secret URL: anyone who sees the link is admin, and it stays in browser history | Chosen for simplicity over a password or Cognito | Rotate `ADMIN_TOKEN` if leaked. Not planned further. |
 | Self-join allows name squatting (someone joins as "Grandma" first) | Players register themselves | Admin can remove players (batch 5). Joining closes when the admin taps START. |
 | 4-digit PINs are guessable (10,000 values), and there's no limit on wrong guesses | Chosen for ease at a party; lockout dropped as over-engineering | None planned. Pretend money only. |
-| Data is in-memory only (lost on restart) | DynamoDB comes with the first deploy | Batch 1 |
+| No data storage at all yet | Template's H2 database removed; nothing needs storage until batch 1 | DynamoDB (in-memory for tests), batch 1 |
 | Not deployed | The first deploy needs AWS credentials and the owner's go-ahead | Batch 1 |
 | Slow first request after idle (Lambda cold start, no SnapStart) | Kept deliberately simple | Open the admin page a minute early |
 | Spec gate proves every acceptance criterion has a passing, tagged test, but not that the test really checks it (or that a skipped test isn't carrying a tag) | A script can't judge test quality | Human review of each PR |
@@ -34,7 +34,7 @@ Documented here so nothing is mistaken for "done". Documenting a gap is **not** 
 ## Run the tests
 
 ```bash
-cd backend && ./mvnw test     # backend (JUnit + MockMvc)
+cd backend && ./mvnw test     # backend (JUnit + MockMvc; no tests until batch 1)
 cd frontend && npm test       # frontend (Vitest + React Testing Library); npm run test:watch to re-run on save
 scripts/test-check-spec.sh    # the CI spec gate
 ```
@@ -72,42 +72,22 @@ cd frontend && BACKEND_URL=http://localhost:8081 npm run dev
   - IntelliJ: Cmd+F9 (Build Project). For fully automatic reloads, enable *Settings → Build, Execution, Deployment → Compiler → Build project automatically* and *Settings → Advanced Settings → Allow auto-make to start even if developed application is currently running*.
   - Terminal: run `./mvnw compile` in a second terminal.
 
-Every backend restart resets the in-memory database to the rows in `data.sql`.
-
 ## API
 
-| Method | Path              | Body                        | Response         |
-|--------|-------------------|-----------------------------|------------------|
-| GET    | `/api/items`      |                             | 200, list        |
-| GET    | `/api/items/{id}` |                             | 200, or 404      |
-| POST   | `/api/items`      | `{"name","description"}`    | 201, created     |
-| PUT    | `/api/items/{id}` | `{"name","description"}`    | 200, or 404      |
-| DELETE | `/api/items/{id}` |                             | 204, or 404      |
-
-`name` is required (max 100 characters). Invalid input returns 400.
+None yet: the template's sample `/api/items` was removed ([spec 000](specs/000-remove-template-sample.md)). Batch 1 adds the auction API.
 
 ## Layout
 
 ```
 backend/
-  pom.xml
-  src/main/java/com/xmasauction/
-    Application.java          Spring Boot entry point
-    item/Item.java            JPA entity + validation
-    item/ItemRepository.java  Spring Data repository
-    item/ItemController.java  REST CRUD endpoints
-  src/main/resources/
-    application.properties    H2 in-memory DB, H2 console at /h2-console
-    data.sql                  seed rows
-  src/test/.../ItemControllerTest.java
+  pom.xml                     Spring Boot web + validation (no database yet)
+  src/main/java/com/xmasauction/Application.java
 frontend/
-  vite.config.js              /api proxy
-  src/api.js                  fetch wrappers for each endpoint
-  src/App.jsx                 list / add / edit / delete UI
-  src/App.test.jsx            Vitest + React Testing Library tests (fetch is stubbed)
+  vite.config.js              /api proxy to the backend
+  src/App.jsx                 placeholder page (batch 1 adds the real screens)
+  src/App.test.jsx            Vitest + React Testing Library
   src/setupTests.js           jest-dom matchers, cleanup between tests
+specs/                        one spec per feature, written before code
+scripts/check-spec.sh         CI spec gate (+ test-check-spec.sh)
+docs/                         plan and blog notes
 ```
-
-## Adding another resource
-
-Copy the `item` package (entity, repository, controller), rename it, then add matching functions to `src/api.js` and a component that uses them. The H2 database rebuilds tables from your entities on every start, and data resets each restart.
