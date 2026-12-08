@@ -16,6 +16,7 @@ Append as we go. Don't rewrite history.
 | 2026-12-08 | Admin adds players and sets their PINs | **Players join themselves** with their name and their own PIN. Joining closes at the first sale. | Requirements change. It moved "add player" from the admin screen to the player screen and changed batch 1 to "setup + join". |
 | 2026-12-08 | Lambda **+ SnapStart**, API Gateway, CloudFront + S3 for the frontend; deploy in the last batch | **Lambda Function URL** (no API Gateway, no SnapStart) + DynamoDB; frontend on **GitHub Pages**; **live from batch 1** | The user pushed back: "hosted live, but it doesn't need the full nine yards." The plan was cut back (see "Claude kept over-engineering" below). |
 | 2026-12-08 | 5 wrong PINs → player locked for 5 minutes, with counters stored in DynamoDB | **No lockout** | The user cut it: not needed for a party game. Another over-engineering example (below). |
+| 2026-12-08 | Spec gate: the PR names a spec file that exists | **Traceability gate:** the named spec must be changed in the PR, and every `AC-NNN-n` criterion must be tagged in a test (with tests passing). Stale tags fail on every PR. | The user asked whether a gate can check that the spec matches the code. A script can't, fully, but it can prove each criterion has a passing test. |
 | 2026-12-08 | Joining closes automatically at the first sale | Admin taps a **START** button; that closes joining. Sales are only allowed after START. Reset returns to the lobby. | Requirements change. An explicit START is clearer for everyone at the party than an invisible rule tied to the first sale. |
 | 2026-12-08 | Branch protection = required status checks | Also **require PRs** | The spec step only runs on `pull_request`, so a direct push to `main` would have passed `spec-check` without a spec |
 
@@ -55,6 +56,7 @@ A recurring theme: **Claude Code kept trying to over-engineer a one-night family
 - **GitHub Pages has no SPA rewrites,** so deep links like `/admin/<token>` would 404. Use hash routes (`#/admin/<token>`). Bonus: the part after `#` is never sent to any server, so the admin token stays out of server logs.
 - **A Lambda Function URL is public (auth type NONE)** and handles CORS itself. The allowed origin must be the GitHub Pages origin, and the allowed headers must include `X-Admin-Token` and `Authorization`.
 - **SAM vs. CDK:** both compile to CloudFormation. For three resources (Lambda, Function URL, table), SAM's ~30 lines of YAML beat CDK's code plus a one-time `cdk bootstrap` step. CDK in Java was tempting ("even the infrastructure is Java"), but SAM stayed.
+- **"A spec exists" is a weak gate.** An empty file, a spec with no criteria, or an old spec reused for new code all passed. Traceability IDs (`AC-001-2` in the spec, `// AC-001-2` in a test) close most of that for ~60 lines of bash. The rest (is the test *good*?) still needs a human.
 - **S3 is a great static host but a bad database.** It has no transactions, and "subtract the bid" needs atomicity.
 
 ## Screenshots / demo

@@ -28,7 +28,7 @@ Documented here so nothing is mistaken for "done". Documenting a gap is **not** 
 | Data is in-memory only (lost on restart) | DynamoDB comes with the first deploy | Batch 1 |
 | Not deployed | The first deploy needs AWS credentials and the owner's go-ahead | Batch 1 |
 | Slow first request after idle (Lambda cold start, no SnapStart) | Kept deliberately simple | Open the admin page a minute early |
-| Spec gate checks that a spec *exists*, not that it matches the code | A script can't judge spec quality | Human review of each PR |
+| Spec gate proves every acceptance criterion has a passing, tagged test, but not that the test really checks it (or that a skipped test isn't carrying a tag) | A script can't judge test quality | Human review of each PR |
 | Branch protection can be turned off by the repo owner | GitHub always lets owners change settings | None. Process discipline. |
 
 ## Run the tests
@@ -41,8 +41,8 @@ scripts/test-check-spec.sh    # the CI spec gate
 
 ## Contributing: spec-driven, test-first
 
-1. Write or update a spec in `specs/NNN-name.md` (see [`specs/README.md`](specs/README.md)).
-2. Write a failing test for each acceptance criterion. Run it and watch it go **red**.
+1. Write or update a spec in `specs/NNN-name.md` with criteria `AC-NNN-n` (see [`specs/README.md`](specs/README.md)).
+2. Write a failing test for each acceptance criterion, tagged `// AC-NNN-n`. Run it and watch it go **red**.
 3. Write the minimum code to turn it **green**, then refactor.
 4. Open a PR whose description contains `Spec: specs/NNN-name.md`.
    CI (`spec-check`, `backend`, `frontend`) must pass before `main` accepts the merge.

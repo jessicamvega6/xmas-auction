@@ -22,7 +22,7 @@ plus a shared board where anyone who is out of money is crossed off.
 | Admin auth | Secret admin URL `#/admin/<token>`. The token comes from `ADMIN_TOKEN` (a Lambda env var) and is sent as the `X-Admin-Token` header. |
 | Player auth | Players **join themselves** with a name and their own 4-digit PIN, and log back in with name + PIN |
 | Visibility | Admin sees all names and balances. Players see their own balance, plus a board of names with "out" players crossed off (no amounts). |
-| Process | Spec per feature → failing test → minimum code → PR. CI `spec-check` + branch protection. **The user merges PRs.** |
+| Process | Spec per feature → failing test → minimum code → PR. CI `spec-check` (spec named, changed in the PR, and every `AC-NNN-n` criterion tagged in a test) + branch protection. **The user merges PRs.** |
 
 ## Domain rules
 
