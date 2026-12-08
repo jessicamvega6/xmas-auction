@@ -33,4 +33,4 @@ Append as we go. Don't rewrite history.
 
 ## Screenshots / demo
 
-_(added in batch 7)_
+_(added in batch 8)_
