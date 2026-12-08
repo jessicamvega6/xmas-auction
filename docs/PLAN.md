@@ -26,17 +26,18 @@ plus a shared board where anyone who is out of money is crossed off.
 
 ## Domain rules
 
-1. **Starting balance:** a whole number ≥ 1, set by the admin. Setting it again **resets** everyone to the new amount and clears all sales (after a confirmation in the UI).
+0. **Game state:** `LOBBY` → (admin taps **START**) → `STARTED`. In the lobby players can join but no sales can be recorded. Once started, sales are allowed and joining is closed.
+1. **Starting balance:** a whole number ≥ 1, set by the admin. Setting it again **resets**: everyone goes to the new amount, all sales are cleared, and the game goes **back to `LOBBY`**, so joining re-opens until START is tapped again. The UI asks for confirmation first.
 2. **Join:** name (trimmed, 1–40 characters, unique ignoring case) + 4-digit PIN. The player starts at the starting balance and is logged in.
-   Joining is allowed only when the starting balance is set, **there are no sales yet**, and there are fewer than **40** players. Otherwise the app replies "Joining is closed" or "Auction is full".
-   A reset clears the sales, so it re-opens joining.
-3. **Sale** (admin): winner + amount.
+   Joining is allowed only when the starting balance is set, the game is in **`LOBBY`** (START not tapped yet), and there are fewer than **40** players. Otherwise the app replies "Joining is closed" or "Auction is full".
+2a. **START** (admin): needs a starting balance and at least 1 player. It moves the game to `STARTED` and closes joining. The UI asks for confirmation first.
+3. **Sale** (admin, only when `STARTED`; otherwise 409 "Game hasn't started"): winner + amount.
    - The amount must be a **whole number** ≥ 1 (`5.5`, `"5"`, `null` → 400).
    - The amount must be ≤ the winner's balance (otherwise 409).
    - The winner's balance decreases by the amount.
 4. **Out:** balance 0 → crossed off on the admin list and on the board. A player who is out can't win.
 5. **Undo last sale** (admin): refunds the most recent sale. Repeatable.
-6. **Manage players** (admin): rename, set a replacement PIN (for a forgotten one), remove (also deletes their sales), start a new auction (deletes everyone).
+6. **Manage players** (admin): rename, set a replacement PIN (for a forgotten one), remove (also deletes their sales), start a new auction (deletes everyone, back to `LOBBY`).
 7. **Login:** name + PIN → a session token stored on the phone. No lockout after wrong PINs (removed 2026-12-08: not needed for a party game).
 8. PINs are stored hashed (BCrypt).
 9. The player screen refreshes its balance every 5 s.
@@ -57,7 +58,7 @@ Deploy:
 
 - **Core logic (TDD):** plain JUnit tests of the services with the in-memory repository. Milliseconds.
 - **HTTP:** MockMvc tests for status codes, whole-number parsing, and admin/player access.
-- **Full workflow:** one test drives join → sale → player goes out → undo → reset over HTTP.
+- **Full workflow:** one test drives join → START → sale → player goes out → undo → reset (back to lobby) over HTTP.
 - **Live smoke check:** `scripts/smoke.sh <api-url>` runs the same happy path against the deployed app after each deploy.
 - **Frontend:** Vitest + React Testing Library.
 
@@ -67,9 +68,9 @@ Deploy:
 |---|---|---|---|
 | 0 | Repo, plan, CI + spec gate | — | ✅ Done |
 | 1 | **Setup + join, deployed:** remove template `Item`; admin sets the starting balance; players join; admin list; DynamoDB repo; SAM deploy; Pages deploy | `001-setup-and-join` | On real phones: admin sets $100, a player joins and sees $100 |
-| 2 | **Record a sale:** whole numbers, ≤ balance, cross off at 0, joining closes | `002-record-sale` | Admin records a win; the balance drops; a $0 player is struck through |
+| 2 | **START + record a sale:** START button (joining closes), whole numbers, ≤ balance, cross off at 0 | `002-start-and-record-sale` | Admin taps START; a late join is refused; admin records a win; the balance drops; a $0 player is struck through |
 | 3 | **Player login + live balance + board** (polling) | `003-player-view` | A player reopens the app, logs in, and watches their balance change |
-| 4 | **Undo + reset** | `004-undo-and-reset` | Admin fixes a mis-tap; admin resets everyone |
+| 4 | **Undo + reset** | `004-undo-and-reset` | Admin fixes a mis-tap; admin resets everyone and the game returns to the lobby |
 | 5 | **Manage players** (rename, replacement PIN, remove, new auction) | `005-manage-players` | Fix a typo, help a forgotten PIN, remove an impostor |
 | 6 | Blog write-up: screenshots, gotchas, plan vs. reality | — | `docs/blog-notes.md` ready to paste |
 
@@ -85,6 +86,6 @@ Deploy:
 - **Cold starts:** without SnapStart, the first request after idle takes several seconds. Open the admin page a minute before starting. Polling keeps it warm during the party.
 - **Secret admin URL:** whoever sees it is admin. Rotate `ADMIN_TOKEN` if it leaks.
 - **4-digit PINs** are guessable, and there is no limit on wrong guesses. Accepted, since it's pretend money at a family party.
-- **Name squatting:** someone could join as "Grandma" first. The admin can remove them, and joining closes at the first sale.
+- **Name squatting:** someone could join as "Grandma" first. The admin can remove them, and joining closes at START.
 - **The Function URL is public.** Anyone can call the API, but admin actions need the token and balances need a session.
 - **One admin phone assumed.** Sales use a DynamoDB conditional write (`balance >= amount`), so two admins can't overdraw a player.
