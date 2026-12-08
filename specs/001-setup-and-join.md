@@ -1,6 +1,6 @@
 # 001: Set the starting balance and let players join
 
-**Status:** Draft
+**Status:** Implemented (deploy pending)
 **Batch:** 1
 
 ## Why
@@ -50,7 +50,7 @@ Errors return `{"message": "..."}`. Admin calls send `X-Admin-Token`.
 Designs: [01 Admin setup](../docs/designs/01-admin-setup.png), [03 Player join](../docs/designs/03-player-join.png).
 
 - **Admin (`#/admin/<token>`):** the starting balance in a `$` field with **Set balance**, a "Lobby · joining is open" status, and the list of players with their balances.
-- **Join (`#/`):** "Everyone starts with $N of pretend money", a name field, four PIN boxes and **Join the auction**. Before a balance is set it says joining hasn't opened yet.
+- **Join (`#/`):** "Everyone starts with $N of pretend money", a name field, one PIN field (digits only, max 4; simpler on phones than the four boxes in the design) and **Join the auction**. Before a balance is set it says joining hasn't opened yet.
 - **Me (`#/me`):** for this batch, just the player's name and balance. Spec 003 builds the full board.
 
 ## Live check
@@ -62,4 +62,5 @@ the admin sets $100, a player joins on their own phone and sees $100, and the ad
 
 - Changing the starting balance after players have joined (the reset) is spec 004. Until then a second `PUT` only changes the number for players who join later.
 - Logging back in after closing the page is spec 003.
+- On Lambda, two joins at the same instant could both pass the name-taken or 40-player check. Rare at a family party; the admin can remove a duplicate (spec 005).
 - Session tokens never expire. They are random and only unlock one player's pretend balance.

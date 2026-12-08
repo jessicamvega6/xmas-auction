@@ -11,8 +11,8 @@ Spring Boot 3 (Java 17) REST API on AWS Lambda (Function URL) + DynamoDB; React 
 - **Specs (written before code):** [`specs/`](specs/)
 - **Blog notes, gotchas, plan vs. reality:** [`docs/blog-notes.md`](docs/blog-notes.md)
 
-> **Status:** batch 0 done (repo, plan, CI, spec gate), and the template's sample `Item` code is removed.
-> The app is a placeholder page; auction features start in batch 1.
+> **Status:** batch 1 built ([spec 001](specs/001-setup-and-join.md)): the admin sets the starting balance and players join.
+> Not deployed yet. Batches 2–5 (START and sales, player view, undo and reset, manage players) are next.
 
 ## Gaps and shortcuts
 
@@ -20,13 +20,13 @@ Documented here so nothing is mistaken for "done". Documenting a gap is **not** 
 
 | Gap / shortcut | Why | Planned fix |
 |---|---|---|
-| No auction features yet: the app is a placeholder page | Template sample removed; features not built yet | Batches 1–5 |
-| No admin or player auth yet | Not built yet | Admin token: batch 1. Player PIN login: batch 3. |
+| No START, sales, player login, undo or player management yet | Not built yet | Batches 2–5 |
 | Admin access is a secret URL: anyone who sees the link is admin, and it stays in browser history | Chosen for simplicity over a password or Cognito | Rotate `ADMIN_TOKEN` if leaked. Not planned further. |
 | Self-join allows name squatting (someone joins as "Grandma" first) | Players register themselves | Admin can remove players (batch 5). Joining closes when the admin taps START. |
 | 4-digit PINs are guessable (10,000 values), and there's no limit on wrong guesses | Chosen for ease at a party; lockout dropped as over-engineering | None planned. Pretend money only. |
-| No data storage at all yet | Template's H2 database removed; nothing needs storage until batch 1 | DynamoDB (in-memory for tests), batch 1 |
-| Not deployed | The first deploy needs AWS credentials and the owner's go-ahead | Batch 1 |
+| Local runs keep data in memory; it's lost on restart | Only the Lambda uses DynamoDB | None needed |
+| On Lambda, two people joining at the same instant with the same name (or as the 40th and 41st) could both get in | The checks aren't one atomic DynamoDB write | Admin can remove a duplicate (batch 5) |
+| Not deployed | The first deploy needs AWS credentials and the owner's go-ahead | `scripts/deploy-backend.sh`, then the Pages workflow (see Deploy) |
 | Player session tokens never expire (specs 001, 003) | Random tokens that only unlock one pretend balance | None planned |
 | Setting a new PIN doesn't log the player out of phones they're already on (spec 005) | Kept simple | None planned |
 | Slow first request after idle (Lambda cold start, no SnapStart) | Kept deliberately simple | Open the admin page a minute early |
@@ -36,7 +36,7 @@ Documented here so nothing is mistaken for "done". Documenting a gap is **not** 
 ## Run the tests
 
 ```bash
-cd backend && ./mvnw test     # backend (JUnit + MockMvc; no tests until batch 1)
+cd backend && ./mvnw test     # backend (JUnit + MockMvc)
 cd frontend && npm test       # frontend (Vitest + React Testing Library); npm run test:watch to re-run on save
 scripts/test-check-spec.sh    # the CI spec gate
 ```
@@ -54,11 +54,11 @@ scripts/test-check-spec.sh    # the CI spec gate
 Two terminals:
 
 ```bash
-cd backend && ./mvnw spring-boot:run        # API on http://localhost:8080
+ADMIN_TOKEN=dev ./mvnw spring-boot:run      # in backend/; API on http://localhost:8080
 cd frontend && npm install && npm run dev   # UI on http://localhost:5173
 ```
 
-Open http://localhost:5173. Vite proxies `/api/*` to the backend, so there's no CORS config.
+Open http://localhost:5173 to join, and http://localhost:5173/#/admin/dev for the admin page. Vite proxies `/api/*` to the backend, so there's no CORS config.
 
 If port 8080 is taken:
 
@@ -76,20 +76,40 @@ cd frontend && BACKEND_URL=http://localhost:8081 npm run dev
 
 ## API
 
-None yet: the template's sample `/api/items` was removed ([spec 000](specs/000-remove-template-sample.md)). Batch 1 adds the auction API.
+Errors are `{"message": "..."}`. Admin calls need the `X-Admin-Token` header.
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| PUT | `/api/admin/settings` | `{startingBalance}` | `{state, startingBalance}` |
+| GET | `/api/admin/game` | | `{state, startingBalance, players: [{id, name, balance, out}]}` |
+| GET | `/api/game` | | `{state, startingBalance}` |
+| POST | `/api/players` | `{name, pin}` | 201 `{id, name, balance, sessionToken}` |
+
+## Deploy
+
+Needs AWS CLI credentials (`aws sso login` or `aws configure`) and the SAM CLI.
+
+1. **API:** `ADMIN_TOKEN=$(openssl rand -hex 16) scripts/deploy-backend.sh`. Keep the token: the admin page is `…/#/admin/<token>`.
+   It prints the Function URL. Check it with `ADMIN_TOKEN=… scripts/smoke.sh <url>` (read-only).
+2. **Frontend:** in the GitHub repo, set Pages' source to **GitHub Actions** and add a repository variable `API_URL` = the Function URL.
+   The `Pages` workflow then publishes on every merge to `main` (it's skipped while `API_URL` is unset).
 
 ## Layout
 
 ```
 backend/
-  pom.xml                     Spring Boot web + validation (no database yet)
-  src/main/java/com/xmasauction/Application.java
+  pom.xml                     Spring Boot web, BCrypt, AWS Lambda container, DynamoDB SDK
+  src/main/java/com/xmasauction/
+    controller/ service/ repository/ (InMemory… locally, Dynamo… with the "dynamo" profile)
+    config/AdminTokenInterceptor.java   X-Admin-Token check for /api/admin/**
+    StreamLambdaHandler.java            Lambda entry point
 frontend/
   vite.config.js              /api proxy to the backend
-  src/App.jsx                 placeholder page (batch 1 adds the real screens)
-  src/App.test.jsx            Vitest + React Testing Library
-  src/setupTests.js           jest-dom matchers, cleanup between tests
+  src/App.jsx                 header + hash routes (#/, #/me, #/admin/<token>)
+  src/pages/                  JoinPage, AdminPage, MePage (+ tests)
+  src/api.js                  fetch helper; VITE_API_URL in the Pages build
+infra/template.yaml           SAM: Lambda + Function URL + DynamoDB table
 specs/                        one spec per feature, written before code
-scripts/check-spec.sh         CI spec gate (+ test-check-spec.sh)
-docs/                         plan and blog notes
+scripts/                      check-spec.sh (CI gate), deploy-backend.sh, smoke.sh
+docs/                         plan, blog notes, screen designs
 ```
