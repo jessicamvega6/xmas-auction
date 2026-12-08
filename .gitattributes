@@ -1,0 +1,2 @@
+# Windows scripts (mvnw.cmd) need CRLF line endings.
+*.cmd text eol=crlf
