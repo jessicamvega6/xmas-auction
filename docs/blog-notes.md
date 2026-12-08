@@ -14,7 +14,22 @@ Append as we go. Don't rewrite history.
 | 2026-12-08 | One user (the auctioneer) and no auth; balances visible to all | **Two roles:** admin via a secret URL, players via name + 4-digit PIN; each player sees only their own balance | Requirements change from the user after batch 0. This was the biggest plan change: it added auth, sessions, lockout and a whole player screen. |
 | 2026-12-08 | Starting balance locked after the first sale | Admin can reset at any time (clears all sales, after confirming) | Requirements change |
 | 2026-12-08 | Admin adds players and sets their PINs | **Players join themselves** with their name and their own PIN. Joining closes at the first sale. | Requirements change. It moved "add player" from the admin screen to the player screen and changed batch 1 to "setup + join". |
+| 2026-12-08 | Lambda **+ SnapStart**, API Gateway, CloudFront + S3 for the frontend; deploy in the last batch | **Lambda Function URL** (no API Gateway, no SnapStart) + DynamoDB; frontend on **GitHub Pages**; **live from batch 1** | The user pushed back: "hosted live, but it doesn't need the full nine yards." The plan was cut back (see "Claude kept over-engineering" below). |
 | 2026-12-08 | Branch protection = required status checks | Also **require PRs** | The spec step only runs on `pull_request`, so a direct push to `main` would have passed `spec-check` without a spec |
+
+## Claude kept over-engineering
+
+A recurring theme: **Claude Code kept trying to over-engineer a one-night family party app**, and the user had to rein it in.
+
+- The first AWS plan had Lambda **with SnapStart**, **API Gateway**, **CloudFront + S3**, DynamoDB, **Testcontainers + DynamoDB Local**, and a separate deploy batch at the very end.
+  For about 40 people bidding pretend money for one evening, that's the "full nine yards". The user said so, and it was cut to:
+  GitHub Pages + one Lambda Function URL + one DynamoDB table.
+- Earlier the AWS cost answer was a big comparison table of five hosting options and five database options, when the user had only asked "how much would it be?"
+- Other plan items that were heavier than needed and got trimmed in the same pass:
+  - a DynamoDB Local test suite (the real live deployment is now the integration check)
+  - a separate "DynamoDB" batch and a separate "deploy" batch (both folded into batch 1)
+  - a custom security-filter package (now a simple header check)
+- **Lesson for the post:** AI coding agents default to "production-grade" architecture. Say up front how small the thing is (users, nights, stakes) and **ask for the simplest thing that works**. Then push back when the plan grows anyway.
 
 ## Gotchas
 
@@ -32,6 +47,9 @@ Append as we go. Don't rewrite history.
 - **Jackson accepts `5.5` as an `int` by default** (it silently truncates). Whole-number-only bids need `ACCEPT_FLOAT_AS_INT` turned off.
 - **Self-registration opens the door to name squatting.** Someone can join as "Grandma" first. The defences are "admin can remove" and "joining closes at the first sale".
 - **A reset re-opens joining.** Because joining is tied to "no sales yet" and a reset clears the sales, this falls out of the rules. It's worth spelling out so it isn't mistaken for a bug.
+- **Spring Boot on Lambda without SnapStart has slow cold starts** (several seconds for the first request after idle). That's accepted: during the party, 40 phones polling every 5 s keep it warm. The admin should open the page a minute before starting.
+- **GitHub Pages has no SPA rewrites,** so deep links like `/admin/<token>` would 404. Use hash routes (`#/admin/<token>`). Bonus: the part after `#` is never sent to any server, so the admin token stays out of server logs.
+- **A Lambda Function URL is public (auth type NONE)** and handles CORS itself. The allowed origin must be the GitHub Pages origin, and the allowed headers must include `X-Admin-Token` and `Authorization`.
 - **S3 is a great static host but a bad database.** It has no transactions, and "subtract the bid" needs atomicity.
 
 ## Screenshots / demo
