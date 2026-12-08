@@ -9,8 +9,9 @@ One or two sentences: what the auctioneer needs and why.
 
 ## Acceptance criteria
 
-- **AC-1:** Given …, when …, then ….
-- **AC-2:** …
+<!-- IDs are AC-<this spec's number>-n. Tag each test with the IDs it checks: // AC-NNN-1 -->
+- **AC-NNN-1:** Given …, when …, then ….
+- **AC-NNN-2:** …
 
 ## API
 
