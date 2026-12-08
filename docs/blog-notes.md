@@ -16,6 +16,7 @@ Append as we go. Don't rewrite history.
 | 2026-12-08 | Admin adds players and sets their PINs | **Players join themselves** with their name and their own PIN. Joining closes at the first sale. | Requirements change. It moved "add player" from the admin screen to the player screen and changed batch 1 to "setup + join". |
 | 2026-12-08 | Lambda **+ SnapStart**, API Gateway, CloudFront + S3 for the frontend; deploy in the last batch | **Lambda Function URL** (no API Gateway, no SnapStart) + DynamoDB; frontend on **GitHub Pages**; **live from batch 1** | The user pushed back: "hosted live, but it doesn't need the full nine yards." The plan was cut back (see "Claude kept over-engineering" below). |
 | 2026-12-08 | 5 wrong PINs → player locked for 5 minutes, with counters stored in DynamoDB | **No lockout** | The user cut it: not needed for a party game. Another over-engineering example (below). |
+| 2026-12-08 | Joining closes automatically at the first sale | Admin taps a **START** button; that closes joining. Sales are only allowed after START. Reset returns to the lobby. | Requirements change. An explicit START is clearer for everyone at the party than an invisible rule tied to the first sale. |
 | 2026-12-08 | Branch protection = required status checks | Also **require PRs** | The spec step only runs on `pull_request`, so a direct push to `main` would have passed `spec-check` without a spec |
 
 ## Claude kept over-engineering
@@ -48,7 +49,8 @@ A recurring theme: **Claude Code kept trying to over-engineer a one-night family
 - *(Superseded: lockout removed.)* Lockout counters can't live in memory on Lambda. Several instances may serve requests, so they'd have to go in the database.
 - **Jackson accepts `5.5` as an `int` by default** (it silently truncates). Whole-number-only bids need `ACCEPT_FLOAT_AS_INT` turned off.
 - **Self-registration opens the door to name squatting.** Someone can join as "Grandma" first. The defences are "admin can remove" and "joining closes at the first sale".
-- **A reset re-opens joining.** Because joining is tied to "no sales yet" and a reset clears the sales, this falls out of the rules. It's worth spelling out so it isn't mistaken for a bug.
+- *(Superseded by the START button.)* A reset re-opens joining. Because joining was tied to "no sales yet" and a reset clears the sales, this fell out of the rules. With START, it's now explicit: reset → back to the lobby.
+- **Implicit rules vs. explicit state.** "Joining closes at the first sale" was clever but invisible. A START button gives the app a visible state (`LOBBY` → `STARTED`) that everyone at the party understands.
 - **Spring Boot on Lambda without SnapStart has slow cold starts** (several seconds for the first request after idle). That's accepted: during the party, 40 phones polling every 5 s keep it warm. The admin should open the page a minute before starting.
 - **GitHub Pages has no SPA rewrites,** so deep links like `/admin/<token>` would 404. Use hash routes (`#/admin/<token>`). Bonus: the part after `#` is never sent to any server, so the admin token stays out of server logs.
 - **A Lambda Function URL is public (auth type NONE)** and handles CORS itself. The allowed origin must be the GitHub Pages origin, and the allowed headers must include `X-Admin-Token` and `Authorization`.

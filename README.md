@@ -23,7 +23,7 @@ Documented here so nothing is mistaken for "done". Documenting a gap is **not** 
 | No auction features yet; the template's `Item` CRUD is still in place | Batch 0 was repo/process setup only | Batches 1–4 |
 | No admin or player auth yet | Not built yet | Admin token: batch 1. Player PIN login: batch 3. |
 | Admin access is a secret URL: anyone who sees the link is admin, and it stays in browser history | Chosen for simplicity over a password or Cognito | Rotate `ADMIN_TOKEN` if leaked. Not planned further. |
-| Self-join allows name squatting (someone joins as "Grandma" first) | Players register themselves | Admin can remove players (batch 5). Joining closes at the first sale. |
+| Self-join allows name squatting (someone joins as "Grandma" first) | Players register themselves | Admin can remove players (batch 5). Joining closes when the admin taps START. |
 | 4-digit PINs are guessable (10,000 values), and there's no limit on wrong guesses | Chosen for ease at a party; lockout dropped as over-engineering | None planned. Pretend money only. |
 | Data is in-memory only (lost on restart) | DynamoDB comes with the first deploy | Batch 1 |
 | Not deployed | The first deploy needs AWS credentials and the owner's go-ahead | Batch 1 |
