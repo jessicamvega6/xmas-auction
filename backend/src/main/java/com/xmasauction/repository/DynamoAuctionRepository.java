@@ -105,6 +105,20 @@ public class DynamoAuctionRepository implements AuctionRepository {
         return OptionalInt.of(findPlayer(sale.playerId()).orElseThrow().balance());
     }
 
+    @Override
+    public List<Sale> findAllSales() {
+        return dynamo.scanPaginator(ScanRequest.builder().tableName(table).consistentRead(true).build())
+                .items().stream()
+                .filter(i -> i.get("pk").s().startsWith(SALE_PREFIX))
+                .map(i -> new Sale(
+                        i.get("pk").s().substring(SALE_PREFIX.length()),
+                        i.get("playerId").s(),
+                        Integer.parseInt(i.get("amount").n()),
+                        Long.parseLong(i.get("createdAt").n())))
+                .sorted(Comparator.comparingLong(Sale::createdAt))
+                .toList();
+    }
+
     private static Player toPlayer(Map<String, AttributeValue> i) {
         return new Player(
                 i.get("pk").s().substring(PLAYER_PREFIX.length()),

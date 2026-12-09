@@ -39,6 +39,6 @@ Docs-only, test-only and CI-only PRs don't need a spec, but the stale-tag check 
 | [000-remove-template-sample](000-remove-template-sample.md) | Implemented |
 | [001-setup-and-join](001-setup-and-join.md) | Implemented (deploy pending) |
 | [002-start-and-record-sale](002-start-and-record-sale.md) | Implemented |
-| [003-player-view](003-player-view.md) | Draft |
+| [003-player-view](003-player-view.md) | Implemented |
 | [004-undo-and-reset](004-undo-and-reset.md) | Draft |
 | [005-manage-players](005-manage-players.md) | Draft |

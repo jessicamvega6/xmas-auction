@@ -15,5 +15,11 @@ public final class Dtos {
 
     public record SaleResponse(String saleId, String playerId, int amount, int balanceAfter) {}
 
+    public record LoginResponse(String sessionToken, String name, int balance) {}
+
+    public record MeView(String name, int balance, Integer startingBalance, int giftsWon) {}
+
+    public record BoardEntry(String name, boolean out) {}
+
     public record JoinResponse(String id, String name, int balance, String sessionToken) {}
 }

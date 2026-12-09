@@ -26,4 +26,6 @@ public interface AuctionRepository {
      * balance covers it. Returns the new balance, or empty if the balance was too low.
      */
     OptionalInt recordSale(Sale sale);
+
+    List<Sale> findAllSales();
 }

@@ -2,6 +2,9 @@ package com.xmasauction.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.xmasauction.dto.Dtos.AdminGameView;
+import com.xmasauction.dto.Dtos.BoardEntry;
+import com.xmasauction.dto.Dtos.LoginResponse;
+import com.xmasauction.dto.Dtos.MeView;
 import com.xmasauction.dto.Dtos.GameView;
 import com.xmasauction.dto.Dtos.JoinResponse;
 import com.xmasauction.dto.Dtos.SaleResponse;
@@ -9,6 +12,8 @@ import com.xmasauction.exception.ApiException;
 import com.xmasauction.service.AuctionService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * Bodies are read as raw JSON so that only real whole numbers and real strings are accepted
@@ -63,6 +68,28 @@ public class AuctionController {
     @ResponseStatus(HttpStatus.CREATED)
     public JoinResponse join(@RequestBody JsonNode body) {
         return service.join(text(body, "name"), text(body, "pin"));
+    }
+
+    @PostMapping("/players/login")
+    public LoginResponse login(@RequestBody JsonNode body) {
+        String name = text(body, "name");
+        String pin = text(body, "pin");
+        if (name == null || pin == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Name and PIN are required");
+        return service.login(name, pin);
+    }
+
+    @GetMapping("/me")
+    public MeView me(@RequestHeader(value = "Authorization", required = false) String authorization) {
+        return service.me(bearer(authorization));
+    }
+
+    @GetMapping("/board")
+    public List<BoardEntry> board(@RequestHeader(value = "Authorization", required = false) String authorization) {
+        return service.board(bearer(authorization));
+    }
+
+    private static String bearer(String authorization) {
+        return authorization != null && authorization.startsWith("Bearer ") ? authorization.substring(7) : null;
     }
 
     private static String text(JsonNode body, String field) {
