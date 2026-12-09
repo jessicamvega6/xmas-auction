@@ -63,4 +63,18 @@ public class InMemoryAuctionRepository implements AuctionRepository {
     public synchronized List<Sale> findAllSales() {
         return List.copyOf(sales);
     }
+
+    @Override
+    public synchronized OptionalInt undoSale(Sale sale) {
+        Player p = players.get(sale.playerId());
+        if (p == null || !sales.remove(sale)) return OptionalInt.empty();
+        Player after = new Player(p.id(), p.name(), p.pinHash(), p.balance() + sale.amount(), p.sessionToken(), p.joinedAt());
+        players.put(p.id(), after);
+        return OptionalInt.of(after.balance());
+    }
+
+    @Override
+    public synchronized void deleteSale(String id) {
+        sales.removeIf(s -> s.id().equals(id));
+    }
 }

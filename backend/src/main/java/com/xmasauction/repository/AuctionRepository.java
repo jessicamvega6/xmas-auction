@@ -28,4 +28,9 @@ public interface AuctionRepository {
     OptionalInt recordSale(Sale sale);
 
     List<Sale> findAllSales();
+
+    /** Atomically gives the sale's amount back to the player and deletes the sale. Empty if the sale is already gone. */
+    OptionalInt undoSale(Sale sale);
+
+    void deleteSale(String id);
 }
