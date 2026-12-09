@@ -39,8 +39,9 @@ export default function JoinPage() {
           <path d="M48 28c-6-14-24-16-22-5 1 6 14 6 22 5zM48 28c6-14 24-16 22-5-1 6-14 6-22 5z" fill="none" stroke="#E8B04A" strokeWidth="5" strokeLinejoin="round" />
         </svg>
         <h1>Join the auction</h1>
-        {game && (open
-          ? <p>Everyone starts with <strong>${game.startingBalance}</strong> of pretend money. Spend it wisely.</p>
+        {game && open && <p>Everyone starts with <strong>${game.startingBalance}</strong> of pretend money. Spend it wisely.</p>}
+        {game && !open && (game.state === 'STARTED'
+          ? <p>The auction has started, so joining is closed.</p>
           : <p>Joining hasn't opened yet. Ask the auctioneer.</p>)}
       </div>
 

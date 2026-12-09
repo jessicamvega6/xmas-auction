@@ -58,3 +58,34 @@ button.primary:disabled { opacity: .6; }
 .balance-card { background: var(--cream); color: var(--ink); border: 3px solid var(--gold); border-radius: 24px; padding: 22px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .balance-card .label { font-size: 14px; font-weight: 700; letter-spacing: .08em; color: var(--muted-ink); }
 .balance-card .balance { font: 800 76px/1.05 Fraunces, serif; color: var(--pine); }
+
+/* START (spec 002) */
+.start { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 16px 0 8px; text-align: center; }
+.start h2 { font-size: 26px; line-height: 1.2; }
+.start-button { width: 186px; height: 186px; border-radius: 50%; border: 5px solid var(--gold); background: var(--cranberry); color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer;
+  box-shadow: 0 0 0 14px var(--pine-light), 0 0 0 26px var(--pine-line); margin: 26px 0; font: 600 14px Inter, sans-serif; }
+.start-button .big { font: 800 44px Fraunces, serif; letter-spacing: .04em; }
+.start-button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Record a sale (spec 002) */
+.sale { display: flex; flex-direction: column; gap: 12px; }
+.sale h1 { font-size: 26px; }
+.sale .status { margin: 0; font-size: 13px; }
+.dot.live { background: var(--coral); }
+.step { margin: 4px 0 0; font-size: 15px; font-weight: 600; color: var(--muted); }
+.chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.chip-btn { height: 52px; border-radius: 14px; border: 2px solid var(--pine-line); background: var(--pine-light); color: var(--cream);
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 12px; font: 500 15px Inter, sans-serif; cursor: pointer; }
+.chip-btn .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-btn .amount { font-family: Fraunces, serif; font-weight: 600; color: var(--gold); }
+.chip-btn.picked { border: 3px solid var(--gold); background: var(--cream); color: var(--pine); font-weight: 700; }
+.chip-btn.picked .amount { color: var(--pine); }
+.chip-btn.out { border-style: dashed; background: transparent; color: #9fb5a8; cursor: not-allowed; }
+.chip-btn.out .name { text-decoration: line-through; text-decoration-color: var(--coral); text-decoration-thickness: 2px; }
+.chip-btn .tag { font-size: 12px; font-weight: 700; }
+.sale .money-input { border-color: var(--gold); }
+.preview { margin: 0; display: flex; justify-content: space-between; align-items: center; background: var(--pine-light); border-radius: 14px; padding: 12px 14px; font-size: 15px; }
+.preview span:last-child { display: flex; gap: 8px; font-family: Fraunces, serif; font-weight: 600; }
+.preview s { color: #9fb5a8; }
+.preview strong { color: var(--gold); }

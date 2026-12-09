@@ -1,6 +1,6 @@
 # 002: START the auction and record sales
 
-**Status:** Draft
+**Status:** Implemented
 **Batch:** 2
 
 ## Why

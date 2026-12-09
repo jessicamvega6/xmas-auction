@@ -3,20 +3,26 @@ package com.xmasauction.repository;
 import com.xmasauction.model.Game;
 import com.xmasauction.model.GameState;
 import com.xmasauction.model.Player;
+import com.xmasauction.model.Sale;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ScanRequest;
+import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
+import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException;
 
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
- * One table, partition key {@code pk}: the game is item {@code GAME}, each player is {@code PLAYER#<id>}.
+ * One table, partition key {@code pk}: the game is item {@code GAME}, each player is {@code PLAYER#<id>},
+ * each sale is {@code SALE#<id>}.
  * At ≤ 40 players a scan is fine.
  */
 @Repository
@@ -24,6 +30,7 @@ import java.util.Map;
 public class DynamoAuctionRepository implements AuctionRepository {
     private static final String GAME_KEY = "GAME";
     private static final String PLAYER_PREFIX = "PLAYER#";
+    private static final String SALE_PREFIX = "SALE#";
 
     private final DynamoDbClient dynamo;
     private final String table;
@@ -54,13 +61,7 @@ public class DynamoAuctionRepository implements AuctionRepository {
         return dynamo.scanPaginator(ScanRequest.builder().tableName(table).consistentRead(true).build())
                 .items().stream()
                 .filter(i -> i.get("pk").s().startsWith(PLAYER_PREFIX))
-                .map(i -> new Player(
-                        i.get("pk").s().substring(PLAYER_PREFIX.length()),
-                        i.get("name").s(),
-                        i.get("pinHash").s(),
-                        Integer.parseInt(i.get("balance").n()),
-                        i.get("sessionToken").s(),
-                        Long.parseLong(i.get("joinedAt").n())))
+                .map(DynamoAuctionRepository::toPlayer)
                 .sorted(Comparator.comparingLong(Player::joinedAt).thenComparing(Player::id))
                 .toList();
     }
@@ -74,6 +75,44 @@ public class DynamoAuctionRepository implements AuctionRepository {
         item.put("sessionToken", s(p.sessionToken()));
         item.put("joinedAt", n(p.joinedAt()));
         dynamo.putItem(r -> r.tableName(table).item(item));
+    }
+
+    @Override
+    public Optional<Player> findPlayer(String id) {
+        Map<String, AttributeValue> item = dynamo.getItem(r -> r.tableName(table)
+                .key(key(PLAYER_PREFIX + id)).consistentRead(true)).item();
+        return item == null || item.isEmpty() ? Optional.empty() : Optional.of(toPlayer(item));
+    }
+
+    /** One transaction: deduct only if balance >= amount, and store the sale. */
+    @Override
+    public OptionalInt recordSale(Sale sale) {
+        TransactWriteItem deduct = TransactWriteItem.builder().update(u -> u.tableName(table)
+                .key(key(PLAYER_PREFIX + sale.playerId()))
+                .updateExpression("SET balance = balance - :a")
+                .conditionExpression("attribute_exists(pk) AND balance >= :a")
+                .expressionAttributeValues(Map.of(":a", n(sale.amount())))).build();
+        Map<String, AttributeValue> item = new HashMap<>(key(SALE_PREFIX + sale.id()));
+        item.put("playerId", s(sale.playerId()));
+        item.put("amount", n(sale.amount()));
+        item.put("createdAt", n(sale.createdAt()));
+        TransactWriteItem store = TransactWriteItem.builder().put(p -> p.tableName(table).item(item)).build();
+        try {
+            dynamo.transactWriteItems(t -> t.transactItems(deduct, store));
+        } catch (TransactionCanceledException e) {
+            return OptionalInt.empty();
+        }
+        return OptionalInt.of(findPlayer(sale.playerId()).orElseThrow().balance());
+    }
+
+    private static Player toPlayer(Map<String, AttributeValue> i) {
+        return new Player(
+                i.get("pk").s().substring(PLAYER_PREFIX.length()),
+                i.get("name").s(),
+                i.get("pinHash").s(),
+                Integer.parseInt(i.get("balance").n()),
+                i.get("sessionToken").s(),
+                Long.parseLong(i.get("joinedAt").n()));
     }
 
     private static Map<String, AttributeValue> key(String pk) {

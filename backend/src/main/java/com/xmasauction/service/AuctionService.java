@@ -4,10 +4,12 @@ import com.xmasauction.dto.Dtos.AdminGameView;
 import com.xmasauction.dto.Dtos.GameView;
 import com.xmasauction.dto.Dtos.JoinResponse;
 import com.xmasauction.dto.Dtos.PlayerView;
+import com.xmasauction.dto.Dtos.SaleResponse;
 import com.xmasauction.exception.ApiException;
 import com.xmasauction.model.Game;
 import com.xmasauction.model.GameState;
 import com.xmasauction.model.Player;
+import com.xmasauction.model.Sale;
 import com.xmasauction.repository.AuctionRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -70,6 +73,38 @@ public class AuctionService {
                 game.startingBalance(), UUID.randomUUID().toString(), System.currentTimeMillis());
         repo.savePlayer(player);
         return new JoinResponse(player.id(), player.name(), player.balance(), player.sessionToken());
+    }
+
+    /** Closes joining and allows sales. Starting again is a no-op. */
+    public synchronized GameView start() {
+        Game game = repo.getGame();
+        if (game.startingBalance() == null) throw conflict("Set a starting balance first");
+        if (game.state() == GameState.LOBBY) {
+            if (repo.findAllPlayers().isEmpty()) throw conflict("No players have joined yet");
+            game = new Game(game.startingBalance(), GameState.STARTED);
+            repo.saveGame(game);
+        }
+        return new GameView(game.state(), game.startingBalance());
+    }
+
+    /** Not synchronized: the repository's conditional write is what stops two sales overdrawing a player. */
+    public SaleResponse recordSale(String playerId, int amount) {
+        if (amount < 1) throw badRequest("Amount must be a whole number of at least 1");
+        if (repo.getGame().state() != GameState.STARTED) throw conflict("Game hasn't started");
+        Player player = repo.findPlayer(playerId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No such player"));
+
+        Sale sale = new Sale(UUID.randomUUID().toString(), playerId, amount, System.currentTimeMillis());
+        OptionalInt after = repo.recordSale(sale);
+        if (after.isEmpty()) {
+            int balance = repo.findPlayer(playerId).map(Player::balance).orElse(player.balance());
+            throw conflict(player.name() + " only has $" + balance);
+        }
+        return new SaleResponse(sale.id(), playerId, amount, after.getAsInt());
+    }
+
+    private static ApiException conflict(String message) {
+        return new ApiException(HttpStatus.CONFLICT, message);
     }
 
     private static ApiException badRequest(String message) {
