@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
+import SaleScreen from './SaleScreen'
 
 const MAX_PLAYERS = 40
 
@@ -38,6 +39,19 @@ export default function AdminPage({ token }) {
     }
   }
 
+  async function start() {
+    if (!window.confirm('Start now? Joining closes for everyone.')) return
+    setError('')
+    try {
+      await api('/api/admin/start', { method: 'POST', adminToken: token })
+      await load()
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
+  if (game?.state === 'STARTED') return <SaleScreen game={game} token={token} reload={load} />
+
   const players = game?.players ?? []
 
   return (
@@ -71,6 +85,17 @@ export default function AdminPage({ token }) {
           </li>
         ))}
       </ul>
+
+      {game?.startingBalance && (
+        <section className="start">
+          <h2>Everyone in? Let the bidding begin.</h2>
+          <button type="button" className="start-button" onClick={start} disabled={players.length === 0}>
+            <span className="big">START</span>
+            <span>the auction</span>
+          </button>
+          <p className="muted">Joining closes for everyone when you tap START.</p>
+        </section>
+      )}
     </>
   )
 }

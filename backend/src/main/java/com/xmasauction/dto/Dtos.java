@@ -13,5 +13,7 @@ public final class Dtos {
 
     public record AdminGameView(GameState state, Integer startingBalance, List<PlayerView> players) {}
 
+    public record SaleResponse(String saleId, String playerId, int amount, int balanceAfter) {}
+
     public record JoinResponse(String id, String name, int balance, String sessionToken) {}
 }

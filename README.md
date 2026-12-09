@@ -11,8 +11,8 @@ Spring Boot 3 (Java 17) REST API on AWS Lambda (Function URL) + DynamoDB; React 
 - **Specs (written before code):** [`specs/`](specs/)
 - **Blog notes, gotchas, plan vs. reality:** [`docs/blog-notes.md`](docs/blog-notes.md)
 
-> **Status:** batch 1 built ([spec 001](specs/001-setup-and-join.md)): the admin sets the starting balance and players join.
-> The API is live on AWS (us-east-2); the site publishes to https://jessicamvega6.github.io/xmas-auction/ when this merges. Batches 2–5 (START and sales, player view, undo and reset, manage players) are next.
+> **Status:** batches 1–2 built ([spec 001](specs/001-setup-and-join.md), [spec 002](specs/002-start-and-record-sale.md)): the admin sets the starting balance,
+> players join, the admin taps START and records sales. Live at https://jessicamvega6.github.io/xmas-auction/. Batches 3–5 (player view, undo and reset, manage players) are next.
 
 ## Gaps and shortcuts
 
@@ -20,7 +20,7 @@ Documented here so nothing is mistaken for "done". Documenting a gap is **not** 
 
 | Gap / shortcut | Why | Planned fix |
 |---|---|---|
-| No START, sales, player login, undo or player management yet | Not built yet | Batches 2–5 |
+| No player login, live board, undo or player management yet | Not built yet | Batches 3–5 |
 | Admin access is a secret URL: anyone who sees the link is admin, and it stays in browser history | Chosen for simplicity over a password or Cognito | Rotate `ADMIN_TOKEN` if leaked. Not planned further. |
 | Self-join allows name squatting (someone joins as "Grandma" first) | Players register themselves | Admin can remove players (batch 5). Joining closes when the admin taps START. |
 | 4-digit PINs are guessable (10,000 values), and there's no limit on wrong guesses | Chosen for ease at a party; lockout dropped as over-engineering | None planned. Pretend money only. |
@@ -83,6 +83,8 @@ Errors are `{"message": "..."}`. Admin calls need the `X-Admin-Token` header.
 | GET | `/api/admin/game` | | `{state, startingBalance, players: [{id, name, balance, out}]}` |
 | GET | `/api/game` | | `{state, startingBalance}` |
 | POST | `/api/players` | `{name, pin}` | 201 `{id, name, balance, sessionToken}` |
+| POST | `/api/admin/start` | | `{state, startingBalance}` |
+| POST | `/api/admin/sales` | `{playerId, amount}` | 201 `{saleId, playerId, amount, balanceAfter}` |
 
 ## Deploy
 
@@ -105,7 +107,7 @@ backend/
 frontend/
   vite.config.js              /api proxy to the backend
   src/App.jsx                 header + hash routes (#/, #/me, #/admin/<token>)
-  src/pages/                  JoinPage, AdminPage, MePage (+ tests)
+  src/pages/                  JoinPage, AdminPage (lobby + START), SaleScreen, MePage (+ tests)
   src/api.js                  fetch helper; VITE_API_URL in the Pages build
 infra/template.yaml           SAM: Lambda + Function URL + DynamoDB table
 specs/                        one spec per feature, written before code
