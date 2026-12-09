@@ -11,8 +11,8 @@ Spring Boot 3 (Java 17) REST API on AWS Lambda (Function URL) + DynamoDB; React 
 - **Specs (written before code):** [`specs/`](specs/)
 - **Blog notes, gotchas, plan vs. reality:** [`docs/blog-notes.md`](docs/blog-notes.md)
 
-> **Status:** batches 1–4 built (specs [001](specs/001-setup-and-join.md)–[004](specs/004-undo-and-reset.md)): join, log in, START, record and undo sales,
-> reset everyone, and a live balance and board on each phone. Live at https://jessicamvega6.github.io/xmas-auction/. Batch 5 (manage players) is next.
+> **Status:** all five batches built (specs [001](specs/001-setup-and-join.md)–[005](specs/005-manage-players.md)): join, log in, START, record and undo sales,
+> reset, manage players, and a live balance and board on each phone. Live at https://jessicamvega6.github.io/xmas-auction/.
 
 ## Gaps and shortcuts
 
@@ -20,7 +20,6 @@ Documented here so nothing is mistaken for "done". Documenting a gap is **not** 
 
 | Gap / shortcut | Why | Planned fix |
 |---|---|---|
-| No player management (rename, new PIN, remove, new auction) yet | Not built yet | Batch 5 |
 | Admin access is a secret URL: anyone who sees the link is admin, and it stays in browser history | Chosen for simplicity over a password or Cognito | Rotate `ADMIN_TOKEN` if leaked. Not planned further. |
 | Self-join allows name squatting (someone joins as "Grandma" first) | Players register themselves | Admin can remove players (batch 5). Joining closes when the admin taps START. |
 | 4-digit PINs are guessable (10,000 values), and there's no limit on wrong guesses | Chosen for ease at a party; lockout dropped as over-engineering | None planned. Pretend money only. |
@@ -89,6 +88,10 @@ Errors are `{"message": "..."}`. Admin calls need the `X-Admin-Token` header.
 | POST | `/api/admin/start` | | `{state, startingBalance}` |
 | POST | `/api/admin/sales` | `{playerId, amount}` | 201 `{saleId, playerId, amount, balanceAfter}` |
 | POST | `/api/admin/sales/undo` | | `{saleId, playerId, amount, balanceAfter}` (the refunded sale) |
+| PATCH | `/api/admin/players/{id}` | `{name}` | `{id, name, balance, out}` |
+| PUT | `/api/admin/players/{id}/pin` | `{pin}` | 204 |
+| DELETE | `/api/admin/players/{id}` | | 204 (their sales are deleted too) |
+| POST | `/api/admin/new-auction` | | `{state, startingBalance}` (all players and sales deleted) |
 
 ## Deploy
 
@@ -110,8 +113,8 @@ backend/
     StreamLambdaHandler.java            Lambda entry point
 frontend/
   vite.config.js              /api proxy to the backend
-  src/App.jsx                 header + hash routes (#/, #/login, #/me, #/admin/<token>)
-  src/pages/                  JoinPage, LoginPage, MePage (live balance + board), AdminPage (lobby + START), SaleScreen (+ tests)
+  src/App.jsx                 header + hash routes (#/, #/login, #/me, #/admin/<token>, #/admin/<token>/players)
+  src/pages/                  JoinPage, LoginPage, MePage (live balance + board), AdminPage (lobby + START), SaleScreen, ManagePlayersPage (+ tests)
   src/api.js                  fetch helper; VITE_API_URL in the Pages build
 infra/template.yaml           SAM: Lambda + Function URL + DynamoDB table
 specs/                        one spec per feature, written before code

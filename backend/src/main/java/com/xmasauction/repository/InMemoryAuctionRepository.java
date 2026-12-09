@@ -77,4 +77,9 @@ public class InMemoryAuctionRepository implements AuctionRepository {
     public synchronized void deleteSale(String id) {
         sales.removeIf(s -> s.id().equals(id));
     }
+
+    @Override
+    public void deletePlayer(String id) {
+        players.remove(id);
+    }
 }

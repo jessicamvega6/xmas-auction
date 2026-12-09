@@ -1,6 +1,6 @@
 # 005: Manage players
 
-**Status:** Draft
+**Status:** Implemented
 **Batch:** 5
 
 ## Why

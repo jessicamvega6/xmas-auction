@@ -69,10 +69,13 @@ export default function AdminPage({ token }) {
     </form>
   )
 
+  const manageLink = <a className="admin-link" href={`#/admin/${encodeURIComponent(token)}/players`}>Manage players</a>
+
   if (game?.state === 'STARTED') {
     return (
       <>
         <SaleScreen game={game} token={token} reload={load} />
+        {manageLink}
         {balanceForm}
       </>
     )
@@ -100,6 +103,7 @@ export default function AdminPage({ token }) {
           </li>
         ))}
       </ul>
+      {players.length > 0 && manageLink}
 
       {game?.startingBalance && (
         <section className="start">

@@ -70,9 +70,8 @@ public class AuctionService {
     }
 
     public synchronized JoinResponse join(String rawName, String pin) {
-        String name = rawName == null ? "" : rawName.trim();
-        if (name.isEmpty() || name.length() > 40) throw badRequest("Name must be 1 to 40 characters");
-        if (pin == null || !PIN.matcher(pin).matches()) throw badRequest("PIN must be exactly 4 digits");
+        String name = cleanName(rawName);
+        checkPin(pin);
 
         Game game = repo.getGame();
         if (game.startingBalance() == null || game.state() != GameState.LOBBY) {
@@ -80,10 +79,7 @@ public class AuctionService {
         }
         List<Player> players = repo.findAllPlayers();
         if (players.size() >= MAX_PLAYERS) throw new ApiException(HttpStatus.CONFLICT, "Auction is full");
-        String key = name.toLowerCase(Locale.ROOT);
-        if (players.stream().anyMatch(p -> p.name().toLowerCase(Locale.ROOT).equals(key))) {
-            throw new ApiException(HttpStatus.CONFLICT, "That name is taken");
-        }
+        checkNameFree(name, null, players);
 
         Player player = new Player(UUID.randomUUID().toString(), name, bcrypt.encode(pin),
                 game.startingBalance(), UUID.randomUUID().toString(), System.currentTimeMillis());
@@ -156,6 +152,63 @@ public class AuctionService {
         Sale sale = latestSale().orElseThrow(() -> conflict("No sales to undo"));
         int balance = repo.undoSale(sale).orElseThrow(() -> conflict("No sales to undo"));
         return new SaleResponse(sale.id(), sale.playerId(), sale.amount(), balance);
+    }
+
+    /** Same name rules as joining. */
+    public synchronized PlayerView renamePlayer(String id, String rawName) {
+        String name = cleanName(rawName);
+        Player p = player(id);
+        checkNameFree(name, id, repo.findAllPlayers());
+        Player renamed = new Player(p.id(), name, p.pinHash(), p.balance(), p.sessionToken(), p.joinedAt());
+        repo.savePlayer(renamed);
+        return new PlayerView(renamed.id(), renamed.name(), renamed.balance(), renamed.out());
+    }
+
+    /** For a forgotten PIN. Phones already logged in stay logged in. */
+    public synchronized void setPin(String id, String pin) {
+        checkPin(pin);
+        Player p = player(id);
+        repo.savePlayer(new Player(p.id(), p.name(), bcrypt.encode(pin), p.balance(), p.sessionToken(), p.joinedAt()));
+    }
+
+    /** Deletes the player and their sales; their session token stops working. */
+    public synchronized void removePlayer(String id) {
+        player(id);
+        for (Sale s : repo.findAllSales()) {
+            if (s.playerId().equals(id)) repo.deleteSale(s.id());
+        }
+        repo.deletePlayer(id);
+    }
+
+    /** Deletes every player and sale; keeps the starting balance so joining is open straight away. */
+    public synchronized GameView newAuction() {
+        for (Sale s : repo.findAllSales()) repo.deleteSale(s.id());
+        for (Player p : repo.findAllPlayers()) repo.deletePlayer(p.id());
+        Game game = new Game(repo.getGame().startingBalance(), GameState.LOBBY);
+        repo.saveGame(game);
+        return new GameView(game.state(), game.startingBalance());
+    }
+
+    private Player player(String id) {
+        return repo.findPlayer(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No such player"));
+    }
+
+    private static String cleanName(String rawName) {
+        String name = rawName == null ? "" : rawName.trim();
+        if (name.isEmpty() || name.length() > 40) throw badRequest("Name must be 1 to 40 characters");
+        return name;
+    }
+
+    private static void checkPin(String pin) {
+        if (pin == null || !PIN.matcher(pin).matches()) throw badRequest("PIN must be exactly 4 digits");
+    }
+
+    /** Unique ignoring case; {@code exceptId} lets a player keep their own name in a different case. */
+    private static void checkNameFree(String name, String exceptId, List<Player> players) {
+        String key = name.toLowerCase(Locale.ROOT);
+        if (players.stream().anyMatch(p -> !p.id().equals(exceptId) && p.name().toLowerCase(Locale.ROOT).equals(key))) {
+            throw new ApiException(HttpStatus.CONFLICT, "That name is taken");
+        }
     }
 
     private Optional<Sale> latestSale() {
