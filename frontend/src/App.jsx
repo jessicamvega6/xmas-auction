@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import AdminPage from './pages/AdminPage'
 import JoinPage from './pages/JoinPage'
 import LoginPage from './pages/LoginPage'
+import ManagePlayersPage from './pages/ManagePlayersPage'
 import MePage from './pages/MePage'
 
 // Hash routes, because GitHub Pages can't rewrite deep links: #/, #/login, #/me, #/admin/<token>
@@ -25,10 +26,13 @@ function Star() {
 
 export default function App() {
   const hash = useHash()
-  const admin = hash.match(/^#\/admin\/(.+)$/)
+  const admin = hash.match(/^#\/admin\/([^/]+)(\/players)?$/)
 
   let page = <JoinPage />
-  if (admin) page = <AdminPage token={decodeURIComponent(admin[1])} />
+  if (admin) {
+    const token = decodeURIComponent(admin[1])
+    page = admin[2] ? <ManagePlayersPage token={token} /> : <AdminPage token={token} />
+  }
   else if (hash === '#/me') page = <MePage />
   else if (hash === '#/login') page = <LoginPage />
 

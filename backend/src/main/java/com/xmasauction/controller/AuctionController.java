@@ -5,6 +5,7 @@ import com.xmasauction.dto.Dtos.AdminGameView;
 import com.xmasauction.dto.Dtos.BoardEntry;
 import com.xmasauction.dto.Dtos.LoginResponse;
 import com.xmasauction.dto.Dtos.MeView;
+import com.xmasauction.dto.Dtos.PlayerView;
 import com.xmasauction.dto.Dtos.GameView;
 import com.xmasauction.dto.Dtos.JoinResponse;
 import com.xmasauction.dto.Dtos.SaleResponse;
@@ -62,6 +63,30 @@ public class AuctionController {
     @PostMapping("/admin/sales/undo")
     public SaleResponse undoLastSale() {
         return service.undoLastSale();
+    }
+
+    @PatchMapping("/admin/players/{id}")
+    public PlayerView rename(@PathVariable String id, @RequestBody JsonNode body) {
+        String name = text(body, "name");
+        if (name == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Name must be 1 to 40 characters");
+        return service.renamePlayer(id, name);
+    }
+
+    @PutMapping("/admin/players/{id}/pin")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setPin(@PathVariable String id, @RequestBody JsonNode body) {
+        service.setPin(id, text(body, "pin"));
+    }
+
+    @DeleteMapping("/admin/players/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void remove(@PathVariable String id) {
+        service.removePlayer(id);
+    }
+
+    @PostMapping("/admin/new-auction")
+    public GameView newAuction() {
+        return service.newAuction();
     }
 
     @GetMapping("/game")

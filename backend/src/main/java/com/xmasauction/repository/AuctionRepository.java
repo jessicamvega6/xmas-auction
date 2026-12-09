@@ -33,4 +33,6 @@ public interface AuctionRepository {
     OptionalInt undoSale(Sale sale);
 
     void deleteSale(String id);
+
+    void deletePlayer(String id);
 }

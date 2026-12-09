@@ -142,6 +142,11 @@ public class DynamoAuctionRepository implements AuctionRepository {
         dynamo.deleteItem(d -> d.tableName(table).key(key(SALE_PREFIX + id)));
     }
 
+    @Override
+    public void deletePlayer(String id) {
+        dynamo.deleteItem(d -> d.tableName(table).key(key(PLAYER_PREFIX + id)));
+    }
+
     private static Player toPlayer(Map<String, AttributeValue> i) {
         return new Player(
                 i.get("pk").s().substring(PLAYER_PREFIX.length()),
