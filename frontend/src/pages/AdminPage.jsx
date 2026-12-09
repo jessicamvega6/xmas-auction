@@ -23,6 +23,9 @@ export default function AdminPage({ token }) {
     load()
   }, [load])
 
+  const players = game?.players ?? []
+
+  // Spec 004: setting the balance again resets everyone, so ask first once anyone has joined.
   async function setBalance(event) {
     event.preventDefault()
     setError('')
@@ -31,6 +34,8 @@ export default function AdminPage({ token }) {
       setError('Enter a whole number, 1 or more.')
       return
     }
+    if (players.length > 0 && !window.confirm(
+      `Set everyone back to $${n}? All sales are cleared and joining re-opens.`)) return
     try {
       await api('/api/admin/settings', { method: 'PUT', body: { startingBalance: n }, adminToken: token })
       await load()
@@ -50,9 +55,28 @@ export default function AdminPage({ token }) {
     }
   }
 
-  if (game?.state === 'STARTED') return <SaleScreen game={game} token={token} reload={load} />
+  const balanceForm = (
+    <form className="card" onSubmit={setBalance}>
+      <h2>Starting balance</h2>
+      <label htmlFor="balance">Everyone starts with this much pretend money</label>
+      <div className="money-input">
+        <span>$</span>
+        <input id="balance" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
+      </div>
+      <button type="submit" className="primary">Set balance</button>
+      <p className="hint">Changing it resets everyone to the new amount, clears all sales and re-opens joining.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+    </form>
+  )
 
-  const players = game?.players ?? []
+  if (game?.state === 'STARTED') {
+    return (
+      <>
+        <SaleScreen game={game} token={token} reload={load} />
+        {balanceForm}
+      </>
+    )
+  }
 
   return (
     <>
@@ -61,16 +85,7 @@ export default function AdminPage({ token }) {
         {game?.startingBalance ? 'Lobby · joining is open' : 'Set a starting balance to open joining'}
       </p>
 
-      <form className="card" onSubmit={setBalance}>
-        <h1>Starting balance</h1>
-        <label htmlFor="balance">Everyone starts with this much pretend money</label>
-        <div className="money-input">
-          <span>$</span>
-          <input id="balance" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        </div>
-        <button type="submit" className="primary">Set balance</button>
-        {error && <p className="error" role="alert">{error}</p>}
-      </form>
+      {balanceForm}
 
       <div className="section-head">
         <h2>Players</h2>

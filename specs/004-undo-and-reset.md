@@ -1,6 +1,6 @@
 # 004: Undo the last sale and reset balances
 
-**Status:** Draft
+**Status:** Implemented
 **Batch:** 4
 
 ## Why

@@ -11,7 +11,9 @@ public final class Dtos {
 
     public record PlayerView(String id, String name, int balance, boolean out) {}
 
-    public record AdminGameView(GameState state, Integer startingBalance, List<PlayerView> players) {}
+    public record LastSale(String saleId, String playerId, String name, int amount) {}
+
+    public record AdminGameView(GameState state, Integer startingBalance, List<PlayerView> players, LastSale lastSale) {}
 
     public record SaleResponse(String saleId, String playerId, int amount, int balanceAfter) {}
 

@@ -119,6 +119,29 @@ public class DynamoAuctionRepository implements AuctionRepository {
                 .toList();
     }
 
+    /** One transaction: delete the sale (only if it still exists) and refund the player. */
+    @Override
+    public OptionalInt undoSale(Sale sale) {
+        TransactWriteItem delete = TransactWriteItem.builder().delete(d -> d.tableName(table)
+                .key(key(SALE_PREFIX + sale.id())).conditionExpression("attribute_exists(pk)")).build();
+        TransactWriteItem refund = TransactWriteItem.builder().update(u -> u.tableName(table)
+                .key(key(PLAYER_PREFIX + sale.playerId()))
+                .updateExpression("SET balance = balance + :a")
+                .conditionExpression("attribute_exists(pk)")
+                .expressionAttributeValues(Map.of(":a", n(sale.amount())))).build();
+        try {
+            dynamo.transactWriteItems(t -> t.transactItems(delete, refund));
+        } catch (TransactionCanceledException e) {
+            return OptionalInt.empty();
+        }
+        return OptionalInt.of(findPlayer(sale.playerId()).orElseThrow().balance());
+    }
+
+    @Override
+    public void deleteSale(String id) {
+        dynamo.deleteItem(d -> d.tableName(table).key(key(SALE_PREFIX + id)));
+    }
+
     private static Player toPlayer(Map<String, AttributeValue> i) {
         return new Player(
                 i.get("pk").s().substring(PLAYER_PREFIX.length()),

@@ -21,7 +21,9 @@ a { color: var(--gold); font-weight: 600; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
 .card, .sheet { background: var(--cream); color: var(--ink); display: flex; flex-direction: column; gap: 10px; }
 .card { border-radius: 20px; padding: 20px; }
-.card h1 { font-size: 22px; }
+.card h1, .card h2 { font-size: 22px; }
+button.secondary { height: 44px; border: 2px solid var(--pine-line); border-radius: 14px; background: transparent; color: var(--cream); font: 600 14px Inter, sans-serif; cursor: pointer; }
+.admin-link { align-self: center; padding: 10px 0; }
 label { font-size: 15px; font-weight: 600; }
 .card label { font-weight: 400; font-size: 14px; color: var(--muted-ink); }
 input { height: 56px; border: 2px solid #d8d0be; border-radius: 14px; padding: 0 16px; font: 500 18px Inter, sans-serif; background: #fff; color: var(--ink); width: 100%; }

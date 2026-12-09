@@ -59,6 +59,11 @@ public class AuctionController {
         return service.recordSale(playerId, amount.intValue());
     }
 
+    @PostMapping("/admin/sales/undo")
+    public SaleResponse undoLastSale() {
+        return service.undoLastSale();
+    }
+
     @GetMapping("/game")
     public GameView game() {
         return service.publicGame();

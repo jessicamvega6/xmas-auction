@@ -11,9 +11,8 @@ Spring Boot 3 (Java 17) REST API on AWS Lambda (Function URL) + DynamoDB; React 
 - **Specs (written before code):** [`specs/`](specs/)
 - **Blog notes, gotchas, plan vs. reality:** [`docs/blog-notes.md`](docs/blog-notes.md)
 
-> **Status:** batches 1–3 built (specs [001](specs/001-setup-and-join.md), [002](specs/002-start-and-record-sale.md), [003](specs/003-player-view.md)): the admin sets the balance,
-> players join or log back in, the admin taps START and records sales, and each player's phone shows their live balance and who's out.
-> Live at https://jessicamvega6.github.io/xmas-auction/. Batches 4–5 (undo and reset, manage players) are next.
+> **Status:** batches 1–4 built (specs [001](specs/001-setup-and-join.md)–[004](specs/004-undo-and-reset.md)): join, log in, START, record and undo sales,
+> reset everyone, and a live balance and board on each phone. Live at https://jessicamvega6.github.io/xmas-auction/. Batch 5 (manage players) is next.
 
 ## Gaps and shortcuts
 
@@ -21,7 +20,7 @@ Documented here so nothing is mistaken for "done". Documenting a gap is **not** 
 
 | Gap / shortcut | Why | Planned fix |
 |---|---|---|
-| No undo, reset or player management yet | Not built yet | Batches 4–5 |
+| No player management (rename, new PIN, remove, new auction) yet | Not built yet | Batch 5 |
 | Admin access is a secret URL: anyone who sees the link is admin, and it stays in browser history | Chosen for simplicity over a password or Cognito | Rotate `ADMIN_TOKEN` if leaked. Not planned further. |
 | Self-join allows name squatting (someone joins as "Grandma" first) | Players register themselves | Admin can remove players (batch 5). Joining closes when the admin taps START. |
 | 4-digit PINs are guessable (10,000 values), and there's no limit on wrong guesses | Chosen for ease at a party; lockout dropped as over-engineering | None planned. Pretend money only. |
@@ -80,8 +79,8 @@ Errors are `{"message": "..."}`. Admin calls need the `X-Admin-Token` header.
 
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| PUT | `/api/admin/settings` | `{startingBalance}` | `{state, startingBalance}` |
-| GET | `/api/admin/game` | | `{state, startingBalance, players: [{id, name, balance, out}]}` |
+| PUT | `/api/admin/settings` | `{startingBalance}` | `{state, startingBalance}`; also resets everyone, clears sales, back to the lobby |
+| GET | `/api/admin/game` | | `{state, startingBalance, players: [{id, name, balance, out}], lastSale}` |
 | GET | `/api/game` | | `{state, startingBalance}` |
 | POST | `/api/players` | `{name, pin}` | 201 `{id, name, balance, sessionToken}` |
 | POST | `/api/players/login` | `{name, pin}` | `{sessionToken, name, balance}` |
@@ -89,6 +88,7 @@ Errors are `{"message": "..."}`. Admin calls need the `X-Admin-Token` header.
 | GET | `/api/board` | (`Authorization: Bearer <sessionToken>`) | `[{name, out}]` (no balances) |
 | POST | `/api/admin/start` | | `{state, startingBalance}` |
 | POST | `/api/admin/sales` | `{playerId, amount}` | 201 `{saleId, playerId, amount, balanceAfter}` |
+| POST | `/api/admin/sales/undo` | | `{saleId, playerId, amount, balanceAfter}` (the refunded sale) |
 
 ## Deploy
 

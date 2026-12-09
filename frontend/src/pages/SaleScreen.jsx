@@ -28,6 +28,19 @@ export default function SaleScreen({ game, token, reload }) {
     }
   }
 
+  // Spec 004
+  async function undo() {
+    const last = game.lastSale
+    if (!window.confirm(`Undo the last sale? ${last.name} gets $${last.amount} back.`)) return
+    setError('')
+    try {
+      await api('/api/admin/sales/undo', { method: 'POST', adminToken: token })
+      await reload()
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
   return (
     <form className="sale" onSubmit={record}>
       <div className="section-head">
@@ -64,6 +77,11 @@ export default function SaleScreen({ game, token, reload }) {
       <button type="submit" className="primary" disabled={!valid || busy}>
         {valid ? `Record sale −$${n}` : 'Record sale'}
       </button>
+      {game.lastSale && (
+        <button type="button" className="secondary" onClick={undo}>
+          Undo last sale · {game.lastSale.name}, ${game.lastSale.amount}
+        </button>
+      )}
     </form>
   )
 }

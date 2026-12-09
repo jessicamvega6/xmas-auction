@@ -6,6 +6,7 @@ import com.xmasauction.dto.Dtos.LoginResponse;
 import com.xmasauction.dto.Dtos.MeView;
 import com.xmasauction.dto.Dtos.GameView;
 import com.xmasauction.dto.Dtos.JoinResponse;
+import com.xmasauction.dto.Dtos.LastSale;
 import com.xmasauction.dto.Dtos.PlayerView;
 import com.xmasauction.dto.Dtos.SaleResponse;
 import com.xmasauction.exception.ApiException;
@@ -18,7 +19,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Locale;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -36,9 +39,14 @@ public class AuctionService {
         this.repo = repo;
     }
 
+    /** Setting the balance (again) resets: everyone gets the new amount, sales are cleared, back to the lobby. */
     public synchronized GameView setStartingBalance(int amount) {
         if (amount < 1) throw badRequest("Starting balance must be a whole number of at least 1");
-        Game game = new Game(amount, repo.getGame().state());
+        for (Player p : repo.findAllPlayers()) {
+            repo.savePlayer(new Player(p.id(), p.name(), p.pinHash(), amount, p.sessionToken(), p.joinedAt()));
+        }
+        for (Sale s : repo.findAllSales()) repo.deleteSale(s.id());
+        Game game = new Game(amount, GameState.LOBBY);
         repo.saveGame(game);
         return new GameView(game.state(), game.startingBalance());
     }
@@ -53,7 +61,12 @@ public class AuctionService {
         List<PlayerView> players = repo.findAllPlayers().stream()
                 .map(p -> new PlayerView(p.id(), p.name(), p.balance(), p.out()))
                 .toList();
-        return new AdminGameView(game.state(), game.startingBalance(), players);
+        LastSale last = latestSale().flatMap(s -> players.stream()
+                        .filter(p -> p.id().equals(s.playerId()))
+                        .findFirst()
+                        .map(p -> new LastSale(s.id(), s.playerId(), p.name(), s.amount())))
+                .orElse(null);
+        return new AdminGameView(game.state(), game.startingBalance(), players, last);
     }
 
     public synchronized JoinResponse join(String rawName, String pin) {
@@ -97,7 +110,9 @@ public class AuctionService {
         Player player = repo.findPlayer(playerId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No such player"));
 
-        Sale sale = new Sale(UUID.randomUUID().toString(), playerId, amount, System.currentTimeMillis());
+        // Always later than the previous sale, so "undo last sale" can't mix up two sales in the same millisecond.
+        long createdAt = Math.max(System.currentTimeMillis(), latestSale().map(s -> s.createdAt() + 1).orElse(0L));
+        Sale sale = new Sale(UUID.randomUUID().toString(), playerId, amount, createdAt);
         OptionalInt after = repo.recordSale(sale);
         if (after.isEmpty()) {
             int balance = repo.findPlayer(playerId).map(Player::balance).orElse(player.balance());
@@ -135,6 +150,16 @@ public class AuctionService {
                 .filter(p -> sessionToken != null && !sessionToken.isEmpty() && p.sessionToken().equals(sessionToken))
                 .findFirst()
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Please log in again"));
+    }
+
+    public synchronized SaleResponse undoLastSale() {
+        Sale sale = latestSale().orElseThrow(() -> conflict("No sales to undo"));
+        int balance = repo.undoSale(sale).orElseThrow(() -> conflict("No sales to undo"));
+        return new SaleResponse(sale.id(), sale.playerId(), sale.amount(), balance);
+    }
+
+    private Optional<Sale> latestSale() {
+        return repo.findAllSales().stream().max(Comparator.comparingLong(Sale::createdAt));
     }
 
     private static ApiException conflict(String message) {
