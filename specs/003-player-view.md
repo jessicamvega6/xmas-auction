@@ -1,6 +1,6 @@
 # 003: Player login, live balance and board
 
-**Status:** Draft
+**Status:** Implemented
 **Batch:** 3
 
 ## Why
@@ -39,7 +39,7 @@ Design: [04 Player board](../docs/designs/04-player-board.png).
 - **Header:** "Hi, <name>". No log out.
 - **Balance card:** "YOUR BALANCE", the amount, "of $100 · you've won 2 gifts", and a small "Live · updates every few seconds".
 - **Who's still bidding:** "N of M left", then the list.
-- **Login (`#/` link "Already joined? Log in"):** name and 4 PIN boxes, **Log in**.
+- **Login (`#/login`, linked from the join page as "Already joined? Log in"):** name and one PIN field (as on the join page), **Log in**. Logging in on another phone gives the same session token as the first.
 
 ## Out of scope / gaps
 

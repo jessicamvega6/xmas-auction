@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import AdminPage from './pages/AdminPage'
 import JoinPage from './pages/JoinPage'
+import LoginPage from './pages/LoginPage'
 import MePage from './pages/MePage'
 
-// Hash routes, because GitHub Pages can't rewrite deep links: #/, #/me, #/admin/<token>
+// Hash routes, because GitHub Pages can't rewrite deep links: #/, #/login, #/me, #/admin/<token>
 function useHash() {
   const [hash, setHash] = useState(window.location.hash)
   useEffect(() => {
@@ -29,6 +30,7 @@ export default function App() {
   let page = <JoinPage />
   if (admin) page = <AdminPage token={decodeURIComponent(admin[1])} />
   else if (hash === '#/me') page = <MePage />
+  else if (hash === '#/login') page = <LoginPage />
 
   return (
     <div className="app">

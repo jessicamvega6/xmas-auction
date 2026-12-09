@@ -1,6 +1,9 @@
 package com.xmasauction.service;
 
 import com.xmasauction.dto.Dtos.AdminGameView;
+import com.xmasauction.dto.Dtos.BoardEntry;
+import com.xmasauction.dto.Dtos.LoginResponse;
+import com.xmasauction.dto.Dtos.MeView;
 import com.xmasauction.dto.Dtos.GameView;
 import com.xmasauction.dto.Dtos.JoinResponse;
 import com.xmasauction.dto.Dtos.PlayerView;
@@ -101,6 +104,37 @@ public class AuctionService {
             throw conflict(player.name() + " only has $" + balance);
         }
         return new SaleResponse(sale.id(), playerId, amount, after.getAsInt());
+    }
+
+    /** Same answer for a wrong PIN and an unknown name. Returns the player's existing session token. */
+    public LoginResponse login(String name, String pin) {
+        String key = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+        Player player = repo.findAllPlayers().stream()
+                .filter(p -> p.name().toLowerCase(Locale.ROOT).equals(key))
+                .findFirst()
+                .filter(p -> pin != null && bcrypt.matches(pin, p.pinHash()))
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Name or PIN is wrong"));
+        return new LoginResponse(player.sessionToken(), player.name(), player.balance());
+    }
+
+    public MeView me(String sessionToken) {
+        Player player = playerFor(sessionToken, repo.findAllPlayers());
+        long giftsWon = repo.findAllSales().stream().filter(s -> s.playerId().equals(player.id())).count();
+        return new MeView(player.name(), player.balance(), repo.getGame().startingBalance(), (int) giftsWon);
+    }
+
+    /** Names and who's out, no balances. */
+    public List<BoardEntry> board(String sessionToken) {
+        List<Player> players = repo.findAllPlayers();
+        playerFor(sessionToken, players);
+        return players.stream().map(p -> new BoardEntry(p.name(), p.out())).toList();
+    }
+
+    private static Player playerFor(String sessionToken, List<Player> players) {
+        return players.stream()
+                .filter(p -> sessionToken != null && !sessionToken.isEmpty() && p.sessionToken().equals(sessionToken))
+                .findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Please log in again"));
     }
 
     private static ApiException conflict(String message) {

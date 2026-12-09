@@ -58,4 +58,9 @@ public class InMemoryAuctionRepository implements AuctionRepository {
         sales.add(sale);
         return OptionalInt.of(after.balance());
     }
+
+    @Override
+    public synchronized List<Sale> findAllSales() {
+        return List.copyOf(sales);
+    }
 }

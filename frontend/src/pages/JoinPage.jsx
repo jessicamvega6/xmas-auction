@@ -54,7 +54,9 @@ export default function JoinPage() {
         <p className="hint">You'll need it to get back in if you close the page.</p>
         {error && <p className="error" role="alert">{error}</p>}
         <button type="submit" className="primary" disabled={busy}>Join the auction</button>
-        {session.get() && <a href="#/me">You've already joined. See your balance</a>}
+        {session.get()
+          ? <a href="#/me">You've already joined. See your balance</a>
+          : <a href="#/login">Already joined? Log in</a>}
       </form>
     </>
   )
